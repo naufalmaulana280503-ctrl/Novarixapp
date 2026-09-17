@@ -122,8 +122,7 @@ const sendPasswordResetEmail = async (email, token) => deliver({
 const PROVIDER_LABELS = {
   password: 'Email / Password',
   google: 'Gmail (Google)',
-  yahoo: 'Yahoo',
-  apple: 'Apple',
+  discord: 'Discord',
 };
 
 /**

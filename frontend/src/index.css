@@ -1165,15 +1165,15 @@ input::placeholder, textarea::placeholder {
   color: #111827;
 }
 
-.login-social-yahoo {
-  border-color: #8b13bf;
-  background: #720e9e;
+.login-social-discord {
+  border-color: #5865f2;
+  background: #5865f2;
   color: #fff;
 }
 
-.login-social-apple {
-  border-color: #2e2e34;
-  background: #000;
+.login-social-phone {
+  border-color: #0ea5e9;
+  background: #075985;
   color: #fff;
 }
 

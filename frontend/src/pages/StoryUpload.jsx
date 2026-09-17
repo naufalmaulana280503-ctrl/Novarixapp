@@ -8,6 +8,7 @@ const StoryUpload = () => {
   const navigate = useNavigate()
   const { addToast } = useToast()
   const fileInputRef = useRef(null)
+  const cameraInputRef = useRef(null)
 
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(null)
@@ -41,6 +42,10 @@ const StoryUpload = () => {
     const url = URL.createObjectURL(selected)
     setPreview(url)
   }, [addToast])
+
+  const openCamera = () => {
+    cameraInputRef.current?.click()
+  }
 
   const handleUpload = useCallback(async () => {
     if (!file) {
@@ -137,6 +142,10 @@ const StoryUpload = () => {
             </div>
             <p style={styles.uploadText}>Pilih Foto atau Video</p>
             <p style={styles.uploadHint}>Maksimal 100MB</p>
+            <button type="button" onClick={(event) => { event.stopPropagation(); openCamera() }} style={styles.cameraButton}>
+              <Camera size={18} />
+              Buka kamera
+            </button>
           </div>
         )}
 
@@ -144,6 +153,14 @@ const StoryUpload = () => {
           ref={fileInputRef}
           type="file"
           accept="image/*,video/*"
+          onChange={handleFileSelect}
+          style={{ display: 'none' }}
+        />
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*,video/*"
+          capture="environment"
           onChange={handleFileSelect}
           style={{ display: 'none' }}
         />
@@ -261,6 +278,12 @@ const styles = {
   },
   uploadHint: {
     color: '#666', fontSize: 13, margin: 0,
+  },
+  cameraButton: {
+    marginTop: 18, display: 'inline-flex', alignItems: 'center', gap: 8,
+    border: '1px solid rgba(8,145,178,0.55)', borderRadius: 10,
+    background: 'rgba(8,145,178,0.18)', color: '#67e8f9',
+    padding: '10px 14px', fontWeight: 600, cursor: 'pointer',
   },
   previewContainer: {
     position: 'relative', width: '100%', aspectRatio: '9/16',

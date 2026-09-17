@@ -8,6 +8,8 @@ const generateToken = (userId) => {
   return jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '7d' });
 };
 
+const normalizePhone = (value) => String(value || '').trim().replace(/[\s()-]/g, '');
+
 const getRequestMeta = (req) => {
   const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   const rawIp = forwarded || req.ip || req.socket?.remoteAddress || '';
@@ -144,7 +146,7 @@ const isBotUsername = (username, displayName) => {
 
 const register = async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
-  const phone = String(req.body.phone || '').trim() || null;
+  const phone = normalizePhone(req.body.phone) || null;
   const password = req.body.password;
   const username = String(req.body.username || '').trim();
   const displayName = String(req.body.displayName || '').trim();
@@ -296,9 +298,10 @@ const login = async (req, res) => {
     // The login form accepts one identifier. Match it against every supported
     // account field so usernames do not get mistaken for phone numbers.
     const normalizedIdentifier = loginValue.toLowerCase();
+    const normalizedPhone = normalizePhone(loginValue);
     const [users] = await pool.query(
-      'SELECT * FROM users WHERE LOWER(email) = ? OR LOWER(username) = ? OR phone = ? LIMIT 1',
-      [normalizedIdentifier, normalizedIdentifier, loginValue]
+      "SELECT * FROM users WHERE LOWER(email) = ? OR LOWER(username) = ? OR phone = ? OR regexp_replace(phone, '[^0-9+]', '', 'g') = ? LIMIT 1",
+      [normalizedIdentifier, normalizedIdentifier, loginValue, normalizedPhone]
     );
     const user = users[0];
 
@@ -353,7 +356,7 @@ const sendPhoneVerification = async (req, res) => {
   }
 
   try {
-    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const verificationCode = crypto.randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
     const [users] = await pool.query('SELECT id FROM users WHERE phone = ?', [phone]);
@@ -363,7 +366,9 @@ const sendPhoneVerification = async (req, res) => {
       await pool.query('INSERT INTO users (phone, phone_verification_code) VALUES (?, ?)', [phone, verificationCode]);
     }
 
-    res.json({ message: 'Verification code sent', code: verificationCode });
+    // Never return an OTP in the API response; delivery must happen through a
+    // trusted SMS provider in production.
+    res.json({ message: 'Verification code sent' });
   } catch (err) {
     console.error('Send phone verification error:', err);
     res.status(500).json({ message: 'Server error' });

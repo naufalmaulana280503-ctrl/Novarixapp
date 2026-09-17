@@ -5,14 +5,14 @@ const path = require('path');
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
 const http = require('http');
 const jwt = require('jsonwebtoken');
-const { initDatabase, pool } = require('./models/db');
+const { initDatabase, checkDatabase, pool } = require('./models/db');
+const { config, validateProductionConfig } = require('./config');
+const { log, requestLogger } = require('./logger');
 
 const app = express();
 
-const IS_PRODUCTION = process.env.NODE_ENV === 'production';
-if (IS_PRODUCTION && !process.env.JWT_SECRET) {
-  throw new Error('JWT_SECRET wajib dikonfigurasi di production');
-}
+const IS_PRODUCTION = config.isProduction;
+validateProductionConfig();
 const DEFAULT_MOBILE_ORIGINS = ['capacitor://localhost', 'http://localhost', 'https://localhost'];
 const DEFAULT_WEB_ORIGINS = ['https://novarixapp.vercel.app'];
 const configuredCorsOrigins = String(process.env.CORS_ORIGINS || '')
@@ -46,6 +46,7 @@ const corsOptions = {
 };
 
 app.disable('x-powered-by');
+app.use(requestLogger);
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -100,17 +101,34 @@ app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/bookmarks', require('./routes/bookmarks'));
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: 'Novarix API is running' });
+  res.json({ status: 'ok', service: 'novarix-api', uptimeSeconds: Math.floor(process.uptime()) });
 });
 
-const API_PORT = parseInt(process.env.PORT, 10) || 5000;
+app.get('/api/ready', async (req, res) => {
+  try {
+    await checkDatabase();
+    return res.json({ status: 'ready', database: 'ok' });
+  } catch (err) {
+    log('error', 'readiness_check_failed', { requestId: req.requestId, error: err.message });
+    return res.status(503).json({ status: 'not_ready', database: 'unavailable' });
+  }
+});
+
+app.get('/api/webrtc/status', (req, res) => {
+  res.json({ signaling: 'socket.io', turnConfigured: config.iceServers.length > 0 });
+});
+
+app.use('/api/webrtc', require('./routes/webrtc'));
+app.use('/api/livekit', require('./routes/livekit'));
+
+const API_PORT = config.port;
 const SIGNALING_PORT = parseInt(process.env.SIGNALING_PORT, 10) || 4000;
 
 initDatabase().then(() => {
   // Railway exposes one public HTTP port. REST and Socket.IO share it.
   const apiServer = http.createServer(app);
   apiServer.listen(API_PORT, () => {
-    console.log(`Novarix backend running on port ${API_PORT}`);
+    log('info', 'server_started', { port: API_PORT, signaling: 'socket.io' });
   });
 
   // ===== SOCKET.IO SIGNALING + REALTIME CHAT SERVER =====
@@ -396,13 +414,13 @@ initDatabase().then(() => {
       });
     });
 
-    console.log(`Novarix Socket.IO (signaling + chat) sharing port ${API_PORT}`);
+    log('info', 'socket_server_started', { port: API_PORT });
   } catch (err) {
     console.warn('[WARN] socket.io tidak tersedia. Fitur realtime chat dan calls tidak akan berjalan.');
     console.warn('[WARN] Jalankan: npm install socket.io di folder backend');
     console.warn('[WARN] Detail error:', err.message);
   }
 }).catch(err => {
-  console.error('Failed to initialize database:', err);
+  log('error', 'database_initialization_failed', { error: err.message });
   process.exit(1);
 });

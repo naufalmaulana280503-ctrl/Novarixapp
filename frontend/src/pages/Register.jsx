@@ -7,7 +7,7 @@ import { getSupabase, isSupabaseConfigured } from '../services/supabase'
 /* ===== LUCIDE ===== */
 import { Mail, Phone, Lock, Eye, EyeOff, User, AlertCircle, CheckCircle2, ArrowRight, Sparkles, Calendar, IdCard } from 'lucide-react'
 
-/* ============================= SVG ICONS (GMAIL + YAHOO GRADIENT) ============================= */
+/* ============================= SVG ICONS (GMAIL + DISCORD) ============================= */
 const GmailIcon = ({ className = '' }) => (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
     <path d="M3 18V6l9 6 9-6v12" fill="none" stroke="#EA4335" strokeWidth="2.5" strokeLinejoin="round"/>
@@ -16,9 +16,10 @@ const GmailIcon = ({ className = '' }) => (
     <path d="M3 18V6" fill="none" stroke="#4285F4" strokeWidth="2.5" strokeLinecap="round"/>
   </svg>
 )
-const YahooIcon = ({ className = '' }) => (
-  <svg viewBox="0 0 64 32" className={className} aria-hidden="true">
-    <text x="1" y="24" fill="currentColor" fontFamily="Arial, sans-serif" fontSize="22" fontWeight="700" letterSpacing="-1.2">yahoo!</text>
+
+const DiscordIcon = ({ className = '' }) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path fill="currentColor" d="M19.54 5.32A16.1 16.1 0 0 0 15.6 4l-.48.98a14.3 14.3 0 0 0-4.24 0L10.4 4a16.2 16.2 0 0 0-3.95 1.32C3.95 8.96 3.27 12.5 3.61 15.99a16.3 16.3 0 0 0 4.86 2.48l1.18-1.6c-.65-.24-1.27-.54-1.85-.9l.45-.35c3.57 1.67 7.44 1.67 10.97 0l.45.35c-.58.37-1.2.67-1.85.91l1.18 1.6a16.3 16.3 0 0 0 4.86-2.49c.4-4.05-.69-7.56-4.32-10.67ZM9.74 14.05c-1.07 0-1.95-.98-1.95-2.18s.86-2.19 1.95-2.19 1.96.98 1.95 2.19c0 1.2-.86 2.18-1.95 2.18Zm4.52 0c-1.08 0-1.95-.98-1.95-2.18s.86-2.19 1.95-2.19 1.95.98 1.95 2.19c0 1.2-.86 2.18-1.95 2.18Z"/>
   </svg>
 )
 
@@ -41,7 +42,7 @@ const socialLogin = async (provider, { onError, onSuccess, onLoading }) => {
   try {
     if (!isSupabaseConfigured()) {
       throw new Error(
-        'Social Login belum aktif. Silakan atur VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY di file .env, lalu konfigurasikan provider OAuth di dashboard Supabase (Google/Yahoo).'
+        'Social Login belum aktif. Silakan atur VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY di file .env, lalu aktifkan provider Google atau Discord di dashboard Supabase.'
       )
     }
     const sb = getSupabase()
@@ -49,12 +50,12 @@ const socialLogin = async (provider, { onError, onSuccess, onLoading }) => {
       throw new Error('Client Supabase tidak tersedia.')
     }
     const normalizedProvider = String(provider).toLowerCase()
-    const validProviders = ['google', 'yahoo']
+    const validProviders = ['google', 'discord']
     if (!validProviders.includes(normalizedProvider)) {
       throw new Error(`Provider ${provider} tidak didukung.`)
     }
     const redirectTo =
-      (typeof window !== 'undefined' ? window.location.origin : '') + '/dashboard'
+      (typeof window !== 'undefined' ? window.location.origin : '') + '/auth/callback'
 
     const { error } = await sb.auth.signInWithOAuth({
       provider: normalizedProvider,
@@ -108,7 +109,7 @@ const Register = () => {
       return false
     }
     if (!isValidEmail(formData.email)) {
-      setError('Masukkan alamat email yang valid (contoh: nama@gmail.com, nama@yahoo.com, nama@outlook.com)')
+      setError('Masukkan alamat email yang valid (contoh: nama@gmail.com atau nama@outlook.com)')
       return false
     }
     if (!isValidPhone(formData.phone)) {
@@ -249,7 +250,7 @@ const Register = () => {
                   name="email"
                   inputMode="email"
                   autoComplete="email"
-                  placeholder="nama@gmail.com / nama@yahoo.com / nama@outlook.com"
+                  placeholder="nama@gmail.com / nama@outlook.com"
                   value={formData.email}
                   onChange={handleChange}
                   required
@@ -448,15 +449,15 @@ const Register = () => {
                   className="bg-[#fff] text-neutral-800 hover:bg-neutral-50 border border-neutral-200"
                 />
                 <SocialButton
-                  label="Yahoo"
-                  Icon={YahooIcon}
-                  loading={socialLoading === 'yahoo'}
-                  onClick={() => socialLogin('yahoo', {
+                  label="Discord"
+                  Icon={DiscordIcon}
+                  loading={socialLoading === 'discord'}
+                  onClick={() => socialLogin('discord', {
                     onError: setError,
                     onSuccess: setSuccess,
-                    onLoading: (v) => setSocialLoading(v ? 'yahoo' : ''),
+                    onLoading: (v) => setSocialLoading(v ? 'discord' : ''),
                   })}
-                  className="bg-[#720E9E] text-white hover:bg-[#8B13BF] border border-[#8B13BF]"
+                  className="bg-[#5865F2] text-white hover:bg-[#4752C4] border border-[#5865F2]"
                 />
               </div>
             </div>

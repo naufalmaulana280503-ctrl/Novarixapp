@@ -11,13 +11,15 @@
     "android:sync": "npm run build:mobile && npx cap sync android",
     "apk:debug": "npm run android:sync && cd android && gradlew.bat assembleDebug",
     "apk:release": "npm run android:sync && cd android && gradlew.bat assembleRelease",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:auth": "node scripts/auth-provider-check.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
     "@capacitor/core": "^8.5.1",
     "@supabase/supabase-js": "^2.34.0",
     "axios": "^1.6.0",
+    "livekit-client": "^2.22.3",
     "lucide-react": "^1.33.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",

@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import signaling from '../services/signalingClient'
 import { ICE_SERVERS } from '../services/webrtc'
+import { useLanguage } from '../context/LanguageContext'
 
 import {
   Phone, Video, Monitor, ArrowLeft, PhoneOff, Mic, MicOff, VideoOff,
@@ -48,6 +49,7 @@ const fmtDuration = (sec) => {
 }
 
 const Calls = () => {
+  const { t } = useLanguage()
   const [activeCall, setActiveCall] = useState(null) // {type, roomId, targetUserId, targetName, targetColor, status, micOn, camOn, role, screen}
   const [callHistory, setCallHistory] = useState([])
   const [contacts, setContacts] = useState([])
@@ -547,7 +549,7 @@ const Calls = () => {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Phone className="w-5 h-5 nova-gradient-text" />
-              <h1 className="font-bold tracking-tight text-lg nova-gradient-text nova-animate-gradient">Novarix Calls</h1>
+              <h1 className="font-bold tracking-tight text-lg nova-gradient-text nova-animate-gradient">{t('calls')}</h1>
             </div>
             <button
               onClick={() => { addToast({ type: 'info', text: 'Pilih kontak untuk memulai panggilan baru' }); setTab('contacts') }}

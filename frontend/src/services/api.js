@@ -320,6 +320,10 @@ export const bookmarksApi = {
   getStatus: (postId) => api.get(`/bookmarks/${postId}/status`),
 }
 
+export const liveKitApi = {
+  token: (room) => api.post('/livekit/token', { room }),
+}
+
 export const profileApi = {
   update: (data) => api.put('/users/me/profile', data),
   updateAvatar: (file) => {

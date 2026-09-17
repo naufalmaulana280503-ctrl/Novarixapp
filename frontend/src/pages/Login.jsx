@@ -1,5 +1,5 @@
 import '../index.css'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getSupabase, isOAuthProviderEnabled, isSupabaseConfigured } from '../services/supabase'
@@ -15,14 +15,13 @@ import {
   ArrowRight,
   Loader2,
   Sparkles,
-  Apple,
+  Phone,
   X,
 } from 'lucide-react'
 
 const PROVIDER_LABELS = {
   google: 'Gmail',
-  yahoo: 'Yahoo',
-  apple: 'Apple',
+  discord: 'Discord',
 }
 
 const isValidIdentifier = (value) => {
@@ -98,9 +97,9 @@ const GmailIcon = ({ className = '' }) => (
   </svg>
 )
 
-const YahooIcon = ({ className = '' }) => (
-  <svg viewBox="0 0 64 32" className={className} aria-hidden="true">
-    <text x="1" y="24" fill="currentColor" fontFamily="Arial, sans-serif" fontSize="22" fontWeight="700" letterSpacing="-1.2">yahoo!</text>
+const DiscordIcon = ({ className = '' }) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path fill="currentColor" d="M19.54 5.32A16.1 16.1 0 0 0 15.6 4l-.48.98a14.3 14.3 0 0 0-4.24 0L10.4 4a16.2 16.2 0 0 0-3.95 1.32C3.95 8.96 3.27 12.5 3.61 15.99a16.3 16.3 0 0 0 4.86 2.48l1.18-1.6c-.65-.24-1.27-.54-1.85-.9l.45-.35c3.57 1.67 7.44 1.67 10.97 0l.45.35c-.58.37-1.2.67-1.85.91l1.18 1.6a16.3 16.3 0 0 0 4.86-2.49c.4-4.05-.69-7.56-4.32-10.67ZM9.74 14.05c-1.07 0-1.95-.98-1.95-2.18s.86-2.19 1.95-2.19 1.96.98 1.95 2.19c0 1.2-.86 2.18-1.95 2.18Zm4.52 0c-1.08 0-1.95-.98-1.95-2.18s.86-2.19 1.95-2.19 1.95.98 1.95 2.19c0 1.2-.86 2.18-1.95 2.18Z"/>
   </svg>
 )
 
@@ -156,6 +155,7 @@ const Login = () => {
   const [info, setInfo] = useState('')
   const [loading, setLoading] = useState(false)
   const [socialLoading, setSocialLoading] = useState('')
+  const identifierInputRef = useRef(null)
 
   const [forgotOpen, setForgotOpen] = useState(false)
   const [forgotEmail, setForgotEmail] = useState('')
@@ -194,7 +194,7 @@ const Login = () => {
     setInfo('')
 
     if (!isValidIdentifier(identifier)) {
-      setError('Masukkan email atau username yang valid (contoh: nama@gmail.com / username_keren)')
+      setError('Masukkan email, username, atau nomor telepon yang valid')
       return
     }
     if (password.length < 6) {
@@ -236,6 +236,12 @@ const Login = () => {
 
   const handleGoogleLogin = async () => {
     await handleSocialClick('google')
+  }
+
+  const focusPhoneLogin = () => {
+    setError('')
+    setInfo('Masukkan nomor telepon dan password untuk masuk.')
+    identifierInputRef.current?.focus()
   }
 
   const openForgotPassword = () => {
@@ -297,11 +303,12 @@ const Login = () => {
 
         <form onSubmit={handleSubmit} noValidate className="mt-7 space-y-5">
           <InputField
-            label="Username atau Email"
+            label="Email, Username, atau Nomor Telepon"
             type="text"
             name="identifier"
             Icon={Mail}
-            placeholder="nama@gmail.com / username_keren"
+            inputRef={identifierInputRef}
+            placeholder="nama@gmail.com / username_keren / +628123456789"
             value={identifier}
             onChange={(event) => {
               setIdentifier(event.target.value)
@@ -309,7 +316,7 @@ const Login = () => {
             }}
             autoComplete="username"
             required
-            error={identifier && !isValidIdentifier(identifier) ? 'Masukkan email/username yang valid' : ''}
+            error={identifier && !isValidIdentifier(identifier) ? 'Masukkan email, username, atau nomor telepon yang valid' : ''}
           />
 
           <InputField
@@ -374,18 +381,17 @@ const Login = () => {
             className="login-social-gmail"
           />
           <SocialButton
-            label="Yahoo"
-            Icon={YahooIcon}
-            loading={socialLoading === 'yahoo'}
-            onClick={() => handleSocialClick('yahoo')}
-            className="login-social-yahoo"
+            label="Discord"
+            Icon={DiscordIcon}
+            loading={socialLoading === 'discord'}
+            onClick={() => handleSocialClick('discord')}
+            className="login-social-discord"
           />
           <SocialButton
-            label="Apple"
-            Icon={Apple}
-            loading={socialLoading === 'apple'}
-            onClick={() => handleSocialClick('apple')}
-            className="login-social-apple"
+            label="Nomor Telepon"
+            Icon={Phone}
+            onClick={focusPhoneLogin}
+            className="login-social-phone"
           />
         </div>
 
@@ -473,6 +479,7 @@ const InputField = ({
   error,
   autoComplete,
   rightAction,
+  inputRef,
 }) => {
   const inputId = `${name}-input`
   const errorId = `${name}-error`
@@ -484,6 +491,7 @@ const InputField = ({
         {Icon ? <Icon className="login-input-icon" aria-hidden="true" /> : null}
         <input
           id={inputId}
+          ref={inputRef}
           type={type}
           name={name}
           placeholder={placeholder}

@@ -1084,7 +1084,7 @@ const Chat = () => {
             <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-sky-500/20 via-cyan-500/20 to-emerald-500/20 border border-neutral-800 flex items-center justify-center mb-5">
               <MessageCircle className="w-10 h-10 nova-gradient-text" />
             </div>
-            <h2 className="text-xl font-bold mb-2">Pilih percakapan untuk mulai chat</h2>
+            <h2 className="text-xl font-bold mb-2">{t('chat')}</h2>
             <p className="text-neutral-400 max-w-sm text-sm mb-6">
               Pilih teman dari daftar di sebelah kiri, atau buat chat baru untuk mengirim pesan teks, stiker, dokumen, lokasi, voice note, dan lakukan panggilan suara / video.
             </p>

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { storiesApi } from '../services/api'
 import { API_ORIGIN } from '../services/backendUrl'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 import { useToast } from '../context/ToastContext'
 import VerifiedBadge from '../components/VerifiedBadge'
 import { X, Eye, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react'
@@ -12,6 +13,7 @@ const StoryViewer = () => {
   const navigate = useNavigate()
   const { currentUser } = useAuth()
   const { addToast } = useToast()
+  const { t } = useLanguage()
 
   const [stories, setStories] = useState([])
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -255,7 +257,7 @@ const StoryViewer = () => {
         <div style={styles.modalOverlay} onClick={() => setShowViewers(false)}>
           <div style={styles.modalContent} onClick={(e) => e.stopPropagation()}>
             <div style={styles.modalHeader}>
-              <h3 style={styles.modalTitle}>Penonton ({totalViewers})</h3>
+              <h3 style={styles.modalTitle}>{t('stories')} ({totalViewers})</h3>
               <button onClick={() => setShowViewers(false)} style={styles.modalCloseBtn}>
                 <X size={22} />
               </button>

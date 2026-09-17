@@ -102,6 +102,10 @@ service root directory to `backend` (or deploy that directory as the service sou
 Required production variables are `DATABASE_URL` (the existing database),
 `JWT_SECRET`, `NODE_ENV=production`, `CORS_ORIGINS` (the exact Vercel URL),
 `APP_URL`/`BASE_URL` (the Vercel URL), and any configured email/Supabase variables.
+For scalable live video, configure the backend-only `LIVEKIT_URL`,
+`LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` values from LiveKit Cloud. The
+frontend requests short-lived room tokens from `POST /api/livekit/token`; never
+expose the LiveKit API secret in Vercel `VITE_*` variables.
 Do not copy local `.env` files into Railway or commit secrets.
 
 ### Vercel deployment (frontend only)
@@ -120,17 +124,17 @@ database credentials, JWT secrets, or Supabase service-role keys. The PWA
 `manifest.json` and `icon.jpg` remain in `frontend/public` and are copied into
 the Vercel `dist` output.
 
-For Gmail login, also set these **public** Vercel build variables (the Supabase
+For Discord login, also set these **public** Vercel build variables (the Supabase
 anon key is intended for browser use; never use the service-role key):
 
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_public_key
-VITE_ENABLED_OAUTH_PROVIDERS=google
+VITE_ENABLED_OAUTH_PROVIDERS=discord
 ```
 
-In Supabase Dashboard, enable **Google** under Authentication > Providers and
-configure its Google OAuth client ID and secret. In Google Cloud Console, add
+In Supabase Dashboard, enable **Discord** under Authentication > Providers and
+configure its Discord application ID and secret. In the Discord developer portal, add
 Supabase's generated callback (`https://<project-ref>.supabase.co/auth/v1/callback`)
 as an authorized redirect URI for that OAuth client. Under Supabase
 Authentication > URL Configuration, add the deployed Vercel origin to **Site
@@ -389,3 +393,10 @@ Novarix/
 ## License
 
 Proprietary - Novarix by N. Lucas Sterling
+## Production-readiness notes
+
+- `GET /api/health` is a liveness check and does not require the database. `GET /api/ready` verifies PostgreSQL and should be used as the deployment readiness probe.
+- Configure `DATABASE_URL` (or all `PG*` variables), `JWT_SECRET` (at least 32 random characters), exact `CORS_ORIGINS`, and TLS settings in the deployment secret store. For Supabase pooler endpoints, use `DATABASE_SSL=true` and `DATABASE_SSL_REJECT_UNAUTHORIZED=false`; this is the default production-safe setting for managed Postgres endpoints whose certificate chain is not trusted by Node by default.
+- Socket.IO currently provides authenticated WebRTC signaling and chat on the API port. Calls are peer-to-peer mesh; this repository does **not** contain an SFU, media recording pipeline, bandwidth adaptation service, or live-stream ingest/transcoding stack. Production group calls/live streaming therefore require separately operated SFU/media infrastructure (and a documented webhook/recording storage policy).
+- Set `TURN_URLS`, `TURN_USERNAME`, and `TURN_CREDENTIAL` to expose TURN servers through the authenticated `GET /api/webrtc/ice-servers` endpoint. Prefer short-lived TURN credentials from a provider; do not put long-lived provider secrets in `VITE_*` variables or commit them.
+- Request logs are JSON with an `X-Request-ID` correlation ID and intentionally omit authorization headers and request bodies. Forward these logs to a retention-controlled log system and add alerting for readiness failures, 5xx rates, socket disconnects, TURN allocation failures, and database pool saturation.

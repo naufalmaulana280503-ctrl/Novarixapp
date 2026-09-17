@@ -19,6 +19,7 @@ const Create = () => {
   // Camera state
   const [mode, setMode] = useState('photo') // photo | video
   const [facing, setFacing] = useState('environment')
+  const [resolution, setResolution] = useState('1080p')
   const [flash, setFlash] = useState(false)
   const [stream, setStream] = useState(null)
   const [cameraReady, setCameraReady] = useState(false)
@@ -47,15 +48,34 @@ const Create = () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(t => t.stop())
       }
+      const resolutionPresets = {
+        '720p': { width: 1280, height: 720 },
+        '1080p': { width: 1920, height: 1080 },
+        '4k': { width: 3840, height: 2160 },
+      }
+      const selectedResolution = resolutionPresets[resolution] || resolutionPresets['1080p']
       const constraints = {
         video: {
           facingMode: facing,
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
+          width: { ideal: selectedResolution.width },
+          height: { ideal: selectedResolution.height },
         },
         audio: mode === 'video',
       }
-      const mediaStream = await navigator.mediaDevices.getUserMedia(constraints)
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('MEDIA_DEVICES_UNAVAILABLE')
+      }
+      let mediaStream
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia(constraints)
+      } catch (cameraError) {
+        // Some phones do not expose the requested preset; retry at a safe size.
+        if (cameraError?.name !== 'OverconstrainedError') throw cameraError
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facing },
+          audio: mode === 'video',
+        })
+      }
       streamRef.current = mediaStream
       setStream(mediaStream)
       if (videoRef.current) {
@@ -68,7 +88,7 @@ const Create = () => {
       setError('Kamera tidak tersedia. Coba gunakan galeri untuk upload.')
       console.error('Camera error:', err)
     }
-  }, [facing, mode])
+  }, [facing, mode, resolution])
 
   useEffect(() => {
     if (step === 'camera') {
@@ -125,13 +145,23 @@ const Create = () => {
 
     if (!stream) return
     try {
-      const mr = new MediaRecorder(stream, { mimeType: 'video/webm' })
+      const supportedMimeType = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+        'video/mp4',
+      ].find((mimeType) => MediaRecorder.isTypeSupported(mimeType))
+      const mr = supportedMimeType
+        ? new MediaRecorder(stream, { mimeType: supportedMimeType })
+        : new MediaRecorder(stream)
       recorderRef.current = mr
       const chunks = []
       mr.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data) }
       mr.onstop = () => {
-        const blob = new Blob(chunks, { type: 'video/webm' })
-        const file = new File([blob], `video_${Date.now()}.webm`, { type: 'video/webm' })
+        const outputType = mr.mimeType || supportedMimeType || 'video/webm'
+        const extension = outputType.includes('mp4') ? 'mp4' : 'webm'
+        const blob = new Blob(chunks, { type: outputType })
+        const file = new File([blob], `video_${Date.now()}.${extension}`, { type: outputType })
         const preview = URL.createObjectURL(blob)
         setCapturedVideo(preview)
         setCapturedFiles(prev => [...prev, { file, preview, type: 'video' }])
@@ -250,6 +280,21 @@ const Create = () => {
         <h1 className="text-[15px] font-semibold">
           {step === 'camera' ? 'Buat Postingan' : 'Edit & Posting'}
         </h1>
+        {step === 'camera' && (
+          <label className="flex items-center gap-2 text-xs text-white/70">
+            <span>Resolusi</span>
+            <select
+              value={resolution}
+              onChange={(event) => setResolution(event.target.value)}
+              className="rounded-lg border border-white/10 bg-white/10 px-2 py-1 text-xs text-white outline-none"
+              aria-label="Pilih resolusi kamera"
+            >
+              <option value="720p" className="bg-neutral-900">720p</option>
+              <option value="1080p" className="bg-neutral-900">1080p</option>
+              <option value="4k" className="bg-neutral-900">4K</option>
+            </select>
+          </label>
+        )}
         {step === 'editor' ? (
           <button onClick={retake} className="text-sm text-emerald-400 font-semibold hover:text-emerald-300">
             Ulangi

@@ -9,19 +9,19 @@ const isConfigured = Boolean(
   && !supabaseUrl.includes('placeholder')
   && !/^(your[_-]|replace[_-]|placeholder)/i.test(supabaseAnonKey),
 )
-// Google is the supported first-party social login. Additional providers stay
-// opt-in so a button cannot be enabled accidentally before its dashboard
+// Gmail/Google and Discord are the supported first-party social logins. Keep the allowlist
+// explicit so a button cannot be enabled accidentally before its dashboard
 // credentials and redirect settings have been configured.
 const configuredOAuthProviders = String(import.meta.env.VITE_ENABLED_OAUTH_PROVIDERS || '')
     .split(',')
     .map((provider) => provider.trim().toLowerCase())
     .filter(Boolean)
 const enabledOAuthProviders = new Set(
-  configuredOAuthProviders.length ? configuredOAuthProviders : ['google']
+  configuredOAuthProviders.length ? configuredOAuthProviders : ['google', 'discord']
 )
 
 if (!isConfigured) {
-  console.warn('[Novarix] Supabase tidak dikonfigurasi. Tambahkan VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY ke file .env untuk mengaktifkan OAuth (Google/Yahoo) dan fitur Supabase lainnya.')
+  console.warn('[Novarix] Supabase tidak dikonfigurasi. Tambahkan VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY ke file .env untuk mengaktifkan OAuth (Google/Discord) dan fitur Supabase lainnya.')
 }
 
 let supabaseInstance = null

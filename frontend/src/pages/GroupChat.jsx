@@ -8,6 +8,7 @@ import MessageActions from '../components/MessageActions'
 import { useToast } from '../context/ToastContext'
 import signaling from '../services/signalingClient'
 import { ICE_SERVERS } from '../services/webrtc'
+import { useLanguage } from '../context/LanguageContext'
 
 import {
   MessageCircle, Phone, Video, Plus, Search,
@@ -157,7 +158,7 @@ const PollBubble = ({ pollId, mine }) => {
         </div>
       </div>
       <div className="space-y-2">
-        {poll.options.map((opt, idx) => {
+        {(Array.isArray(poll.options) ? poll.options : []).map((opt, idx) => {
           const voted = myVote === idx
           const pct = total > 0 ? opt.percentage : 0
           return (
@@ -290,6 +291,7 @@ const MessageBubbleContent = ({ m, onPlayVoice }) => {
 }
 
 const GroupChat = () => {
+  const { t } = useLanguage()
   const { addToast } = useToast()
   const { id } = useParams()
   const navigate = useNavigate()
@@ -880,7 +882,7 @@ const GroupChat = () => {
                 <ArrowLeft className="w-5 h-5 text-[#aebac1]" />
               </button>
             )}
-            <h1 className="font-bold text-[20px] text-[#e9edef]">Grup</h1>
+            <h1 className="font-bold text-[20px] text-[#e9edef]">{t('groups')}</h1>
           </div>
           <div className="flex items-center gap-1">
             <button

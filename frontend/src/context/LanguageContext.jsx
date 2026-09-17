@@ -10,7 +10,7 @@ export const LANGUAGES = [
   ['tl', 'Tagalog'],
   ['th', 'Thai'],
   ['ru', 'Russian'],
-  ['ar', 'Arabic (Saudi Arabia)'],
+  ['ar-SA', 'العربية (السعودية)'],
 ]
 
 const english = {
@@ -34,6 +34,7 @@ const english = {
   language: 'Language',
   appLanguage: 'App language',
   chooseLanguage: 'Choose your display language',
+  stories: 'Stories',
 }
 
 const translations = {
@@ -44,19 +45,23 @@ const translations = {
   tl: { ...english, settings: 'Mga setting at privacy', profile: 'Profile', feed: 'Home', groups: 'Mga grupo', calls: 'Mga tawag', notifications: 'Mga notification', followers: 'Mga follower', following: 'Sinusundan', follow: 'Sundan', unfollow: 'I-unfollow', language: 'Wika', appLanguage: 'Wika ng app', chooseLanguage: 'Piliin ang wika ng display' },
   th: { ...english, settings: 'การตั้งค่าและความเป็นส่วนตัว', profile: 'โปรไฟล์', feed: 'หน้าหลัก', groups: 'กลุ่ม', calls: 'การโทร', notifications: 'การแจ้งเตือน', followers: 'ผู้ติดตาม', following: 'กำลังติดตาม', follow: 'ติดตาม', unfollow: 'เลิกติดตาม', language: 'ภาษา', appLanguage: 'ภาษาของแอป', chooseLanguage: 'เลือกภาษาที่แสดง' },
   ru: { ...english, settings: 'Настройки и конфиденциальность', profile: 'Профиль', feed: 'Главная', groups: 'Группы', calls: 'Звонки', notifications: 'Уведомления', followers: 'Подписчики', following: 'Подписки', follow: 'Подписаться', unfollow: 'Отписаться', language: 'Язык', appLanguage: 'Язык приложения', chooseLanguage: 'Выберите язык интерфейса' },
-  ar: { ...english, settings: 'الإعدادات والخصوصية', profile: 'الملف الشخصي', feed: 'الرئيسية', groups: 'المجموعات', calls: 'المكالمات', notifications: 'الإشعارات', followers: 'المتابعون', following: 'المتابَعون', follow: 'متابعة', unfollow: 'إلغاء المتابعة', language: 'اللغة', appLanguage: 'لغة التطبيق', chooseLanguage: 'اختر لغة العرض' },
+  'ar-SA': { ...english, settings: 'الإعدادات والخصوصية', profile: 'الملف الشخصي', feed: 'الرئيسية', groups: 'المجموعات', calls: 'المكالمات', notifications: 'الإشعارات', followers: 'المتابعون', following: 'المتابَعون', follow: 'متابعة', unfollow: 'إلغاء المتابعة', language: 'اللغة', appLanguage: 'لغة التطبيق', chooseLanguage: 'اختر لغة العرض', search: 'بحث', create: 'إنشاء', live: 'مباشر', stories: 'القصص', retry: 'حاول مرة أخرى', noPosts: 'لا توجد منشورات بعد. كن أول من يحمّل منشوراً!' },
 }
 
 const LanguageContext = createContext(null)
+const normalizeLanguage = (value) => value === 'ar' ? 'ar-SA' : value
 
 export const LanguageProvider = ({ children }) => {
   const { currentUser } = useAuth()
-  const [language, setLanguageState] = useState(() => localStorage.getItem('novarix_language') || 'en')
+  const [language, setLanguageState] = useState(() => {
+    const stored = normalizeLanguage(localStorage.getItem('novarix_language'))
+    return LANGUAGES.some(([code]) => code === stored) ? stored : 'en'
+  })
 
   useEffect(() => {
     if (!currentUser?.id) return undefined
     userSettingsApi.get().then((response) => {
-      const saved = response.data?.settings?.language
+      const saved = normalizeLanguage(response.data?.settings?.language)
       if (saved && LANGUAGES.some(([code]) => code === saved)) {
         setLanguageState(saved)
         localStorage.setItem('novarix_language', saved)
@@ -66,11 +71,12 @@ export const LanguageProvider = ({ children }) => {
   }, [currentUser?.id])
 
   const setLanguage = async (next) => {
-    if (!LANGUAGES.some(([code]) => code === next)) return
-    setLanguageState(next)
-    localStorage.setItem('novarix_language', next)
+    const safeLanguage = normalizeLanguage(next)
+    if (!LANGUAGES.some(([code]) => code === safeLanguage)) return
+    setLanguageState(safeLanguage)
+    localStorage.setItem('novarix_language', safeLanguage)
     try {
-      await userSettingsApi.update({ language: next })
+      await userSettingsApi.update({ language: safeLanguage })
     } catch (error) {
       console.warn('Failed to save language', error)
     }
@@ -78,7 +84,7 @@ export const LanguageProvider = ({ children }) => {
 
   useEffect(() => {
     document.documentElement.lang = language
-    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr'
+    document.documentElement.dir = language === 'ar-SA' ? 'rtl' : 'ltr'
   }, [language])
 
   const t = (key) => translations[language]?.[key] || english[key] || key

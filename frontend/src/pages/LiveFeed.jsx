@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 import {
   Radio, RadioTower, Users, Eye, Heart,
   MessageCircle, Share2, Search, Plus, TrendingUp,
@@ -106,6 +107,7 @@ const formatDuration = (ms) => {
 }
 
 export default function LiveFeed() {
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const { currentUser } = useAuth()
   const [activeTab, setActiveTab] = useState('foryou')
@@ -142,7 +144,7 @@ export default function LiveFeed() {
                 <RadioTower className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h1 className="text-lg font-black tracking-tight leading-tight">Live Streaming</h1>
+                <h1 className="text-lg font-black tracking-tight leading-tight">{t('live')}</h1>
                 <p className="text-[11px] text-neutral-400 font-semibold">Temukan creator favoritmu</p>
               </div>
             </div>

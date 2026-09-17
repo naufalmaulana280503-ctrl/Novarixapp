@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { connectToLiveKitRoom, RoomEvent } from '../services/livekit'
 import {
   ArrowLeft, Users, Eye, Heart, MessageCircle,
   Share2, Gift, MoreHorizontal, Send,
@@ -70,22 +71,44 @@ export default function LiveViewer() {
   const [duration, setDuration] = useState(0)
   const [hearts, setHearts] = useState([])
   const [userCoins, setUserCoins] = useState(1250)
+  const [liveError, setLiveError] = useState('')
+  const [isConnected, setIsConnected] = useState(false)
   const chatEndRef = useRef(null)
+  const videoRef = useRef(null)
+  const roomRef = useRef(null)
   const likeLockRef = useRef(false)
 
   const live = MOCK_LIVE
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setDuration(Math.floor((Date.now() - live.startedAt) / 1000))
-      setViewerCount(prev => {
-        const delta = Math.random() > 0.5 ? 1 : -1
-        const next = prev + delta
-        return next < 1000 ? 1000 : next
+    let mounted = true
+    const roomName = streamId || live.id
+    connectToLiveKitRoom(roomName).then((room) => {
+      if (!mounted) {
+        room.disconnect()
+        return
+      }
+      roomRef.current = room
+      setIsConnected(true)
+      const attachPublication = (publication) => {
+        const track = publication?.track
+        if (track?.kind === 'video' && videoRef.current) track.attach(videoRef.current)
+      }
+      room.remoteParticipants.forEach((participant) => participant.trackPublications.forEach(attachPublication))
+      room.on(RoomEvent.TrackSubscribed, (track) => {
+        if (track?.kind === 'video' && videoRef.current) track.attach(videoRef.current)
       })
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [live.startedAt])
+    }).catch((error) => {
+      if (mounted) setLiveError(error?.response?.data?.message || 'Live stream belum tersedia.')
+    })
+    const timer = setInterval(() => setDuration(Math.floor((Date.now() - live.startedAt) / 1000)), 1000)
+    return () => {
+      mounted = false
+      clearInterval(timer)
+      roomRef.current?.disconnect()
+      roomRef.current = null
+    }
+  }, [streamId, live.id, live.startedAt])
 
   // Simulate incoming chat
   useEffect(() => {
@@ -170,11 +193,12 @@ export default function LiveViewer() {
     <div className="fixed inset-0 w-full h-full bg-black text-white overflow-hidden z-50 flex flex-col">
       {/* ===== Full-Screen Video Background ===== */}
       <div className="absolute inset-0 bg-neutral-900">
-        {/* Gradient background as placeholder */}
+        <video ref={videoRef} autoPlay playsInline className="absolute inset-0 h-full w-full object-cover" />
         <div className="w-full h-full bg-gradient-to-br from-neutral-900 via-neutral-800 to-neutral-900 flex items-center justify-center">
           <div className="text-center space-y-3 opacity-40">
             <Radio className="w-16 h-16 text-red-500 animate-pulse mx-auto" />
-            <p className="text-sm font-bold text-white/60">Live Stream</p>
+            <p className="text-sm font-bold text-white/60">{isConnected ? 'Menghubungkan media...' : 'Live Stream'}</p>
+            {liveError && <p className="max-w-xs text-xs text-red-300">{liveError}</p>}
           </div>
         </div>
         {/* Dark gradient overlay for readability */}

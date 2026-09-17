@@ -673,6 +673,15 @@ const PostCard = ({ post, onDelete }) => {
       <div className="px-3 sm:px-4 pb-2 text-[12px] text-neutral-400 font-medium select-none flex items-center gap-3">
         <span><span className="text-white font-semibold">{fmt(likes)}</span> suka</span>
         {repostsCount > 0 && <span><span className="text-white font-semibold">{fmt(repostsCount)}</span> repost</span>}
+        {post.id && (
+          <Link
+            to={`/post/${post.id}`}
+            className="ml-auto text-cyan-400 hover:text-cyan-300 no-underline"
+            aria-label="Buka detail postingan"
+          >
+            Buka detail
+          </Link>
+        )}
       </div>
 
       {/* ===== KOMENTAR COUNTER RINGKAS (tanpa expand) ===== */}

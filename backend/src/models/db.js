@@ -2,6 +2,7 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
 const fs = require('fs');
 const { Pool } = require('pg');
+const { config } = require('../config');
 
 // ─── PostgreSQL Connection ────────────────────────────────────────────────────
 const buildDatabaseUrlFromParts = () => {
@@ -18,7 +19,7 @@ const buildDatabaseUrlFromParts = () => {
   return `postgresql://${encodedUser}:${encodedPassword}@${host}:${port}/${database}`;
 };
 
-const DATABASE_URL = process.env.DATABASE_URL
+const DATABASE_URL = config.databaseUrl
   || process.env.DATABASE_PUBLIC_URL
   || process.env.POSTGRES_URL
   || process.env.POSTGRES_URL_NON_POOLING
@@ -33,7 +34,7 @@ if (!DATABASE_URL) {
 
 const pgPool = new Pool({
   connectionString: DATABASE_URL,
-  ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
+  ssl: config.databaseSsl ? { rejectUnauthorized: config.databaseRejectUnauthorized } : false,
   max: 20,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
@@ -410,4 +411,9 @@ const initDatabase = async () => {
   }
 };
 
-module.exports = { pool, initDatabase };
+const checkDatabase = async () => {
+  await pgPool.query('SELECT 1');
+  return true;
+};
+
+module.exports = { pool, initDatabase, checkDatabase };

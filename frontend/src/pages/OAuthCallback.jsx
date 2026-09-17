@@ -70,7 +70,7 @@ const OAuthCallback = () => {
           animation: 'spin 1s linear infinite',
           margin: '0 auto 16px',
         }} />
-        <p style={{ color: '#a1a1aa' }}>Mengarahkan ke dashboard...</p>
+        <p style={{ color: '#a1a1aa' }}>Menyelesaikan login Discord...</p>
       </div>
     </div>
   )
