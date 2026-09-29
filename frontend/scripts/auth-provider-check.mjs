@@ -21,7 +21,7 @@ for (const legacyProvider of ['Yahoo', 'Apple', 'yahoo', 'apple']) {
 
 if (!login.includes("handleSocialClick('google')")
   || !login.includes("handleSocialClick('discord')")
-  || !login.includes('label="Nomor Telepon"')) {
+  || !login.includes('label="Phone"')) {
   throw new Error('Login must expose Gmail, Discord OAuth, and phone login')
 }
 if (!register.includes("socialLogin('discord'")) {

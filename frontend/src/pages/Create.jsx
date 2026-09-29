@@ -85,7 +85,7 @@ const Create = () => {
       setCameraReady(true)
       setError('')
     } catch (err) {
-      setError('Kamera tidak tersedia. Coba gunakan galeri untuk upload.')
+      setError('Camera is unavailable. Please try uploading from your gallery instead.')
       console.error('Camera error:', err)
     }
   }, [facing, mode, resolution])

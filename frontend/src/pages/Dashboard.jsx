@@ -81,8 +81,8 @@ const Dashboard = () => {
             <main className="novarix-grid-layout dashboard-grid" style={styles.gridLayout}>
               <section className="dashboard-left" style={styles.leftColumn} aria-label="content">
                 <section className="companionBar" style={styles.companionBar} aria-label="AI Companion">
-                  <div className="companionCopy" style={styles.companionCopy}><Heart size={20} fill="currentColor" /><div><strong>AI Companion</strong><span>{companionEnabled ? 'Aktif dan siap menemani harimu.' : 'Nonaktif untuk sementara.'}</span></div></div>
-                  <div style={styles.companionActions}><button type="button" style={styles.companionButton} onClick={toggleCompanion} aria-pressed={companionEnabled}>{companionEnabled ? 'ON' : 'OFF'}</button><button type="button" style={styles.openCompanion} onClick={() => navigate('/ai-chat')}><Sparkles size={16} /> Buka ruang AI</button></div>
+                  <div className="companionCopy" style={styles.companionCopy}><Heart size={20} fill="currentColor" /><div><strong>AI Companion</strong><span>{companionEnabled ? 'Active and ready to help you today.' : 'Temporarily offline.'}</span></div></div>
+                  <div style={styles.companionActions}><button type="button" style={styles.companionButton} onClick={toggleCompanion} aria-pressed={companionEnabled}>{companionEnabled ? 'ON' : 'OFF'}</button><button type="button" style={styles.openCompanion} onClick={() => navigate('/ai-chat')}><Sparkles size={16} /> Open AI space</button></div>
                 </section>
                 <LivePlayer />
 
@@ -136,14 +136,16 @@ const styles = {
     gap: 14,
     marginBottom: 12,
     padding: '14px 16px',
-    border: '1px solid rgba(8,145,178,0.3)',
-    borderRadius: 12,
-    background: 'linear-gradient(110deg, rgba(8,145,178,0.15), rgba(6,182,212,0.12))',
+    border: '1px solid rgba(34, 211, 238, 0.25)',
+    borderRadius: 18,
+    background: 'linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(79, 70, 229, 0.15), rgba(15, 23, 42, 0.8))',
+    boxShadow: '0 18px 40px rgba(14, 165, 233, 0.08)',
+    backdropFilter: 'blur(12px)',
   },
-  companionCopy: { display: 'flex', alignItems: 'center', gap: 10, color: '#06b6d4' },
+  companionCopy: { display: 'flex', alignItems: 'center', gap: 10, color: '#7dd3fc' },
   companionActions: { display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 },
-  companionButton: { minWidth: 52, padding: '8px 10px', background: '#06b6d4', color: '#fff' },
-  openCompanion: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 10px', background: 'rgba(255,255,255,0.1)', color: '#fff' },
+  companionButton: { minWidth: 52, padding: '8px 10px', background: 'linear-gradient(135deg, #22d3ee, #3b82f6)', color: '#fff', borderRadius: 10, fontWeight: 700, border: 'none' },
+  openCompanion: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 10px', background: 'rgba(255,255,255,0.08)', color: '#fff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 10 },
   rightColumn: {
     position: 'relative',
     display: 'flex',
@@ -152,10 +154,11 @@ const styles = {
   },
   feedWrapper: {
     marginTop: 12,
-    background: 'linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005))',
-    borderRadius: 12,
+    background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.52))',
+    borderRadius: 18,
     padding: 12,
-    border: '1px solid rgba(255,255,255,0.03)',
+    border: '1px solid rgba(148, 163, 184, 0.12)',
+    boxShadow: '0 18px 30px rgba(15, 23, 42, 0.22)',
   },
   sectionTitle: {
     margin: '4px 0 12px 0',

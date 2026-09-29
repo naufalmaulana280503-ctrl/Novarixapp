@@ -4,13 +4,6 @@ import { useAuth } from './AuthContext'
 
 export const LANGUAGES = [
   ['en', 'English (default)'],
-  ['id', 'Bahasa Indonesia'],
-  ['zh-CN', 'Chinese (Simplified)'],
-  ['de', 'German'],
-  ['tl', 'Tagalog'],
-  ['th', 'Thai'],
-  ['ru', 'Russian'],
-  ['ar-SA', 'العربية (السعودية)'],
 ]
 
 const english = {
@@ -35,11 +28,15 @@ const english = {
   appLanguage: 'App language',
   chooseLanguage: 'Choose your display language',
   stories: 'Stories',
+  home: 'Home',
+  explore: 'Explore',
+  messages: 'Messages',
+  notificationsCenter: 'Notifications',
 }
 
 const translations = {
   en: english,
-  id: { ...english, settings: 'Pengaturan dan privasi', managePreferences: 'Kelola akun dan preferensi kamu', profile: 'Profil', feed: 'Beranda', groups: 'Grup', calls: 'Panggilan', notifications: 'Notifikasi', followers: 'Pengikut', following: 'Mengikuti', follow: 'Ikuti', unfollow: 'Berhenti mengikuti', language: 'Bahasa', appLanguage: 'Bahasa aplikasi', chooseLanguage: 'Pilih bahasa tampilan' },
+  id: { ...english, settings: 'Settings and privacy', managePreferences: 'Manage your account and preferences', profile: 'Profile', feed: 'Home', groups: 'Groups', calls: 'Calls', notifications: 'Notifications', followers: 'Followers', following: 'Following', follow: 'Follow', unfollow: 'Unfollow', language: 'Language', appLanguage: 'App language', chooseLanguage: 'Choose your display language' },
   'zh-CN': { ...english, settings: '设置与隐私', profile: '个人资料', feed: '首页', groups: '群组', calls: '通话', notifications: '通知', followers: '粉丝', following: '关注', follow: '关注', unfollow: '取消关注', language: '语言', appLanguage: '应用语言', chooseLanguage: '选择显示语言' },
   de: { ...english, settings: 'Einstellungen und Datenschutz', profile: 'Profil', feed: 'Startseite', groups: 'Gruppen', calls: 'Anrufe', notifications: 'Benachrichtigungen', followers: 'Follower', following: 'Folge ich', follow: 'Folgen', unfollow: 'Nicht mehr folgen', language: 'Sprache', appLanguage: 'App-Sprache', chooseLanguage: 'Anzeigesprache auswählen' },
   tl: { ...english, settings: 'Mga setting at privacy', profile: 'Profile', feed: 'Home', groups: 'Mga grupo', calls: 'Mga tawag', notifications: 'Mga notification', followers: 'Mga follower', following: 'Sinusundan', follow: 'Sundan', unfollow: 'I-unfollow', language: 'Wika', appLanguage: 'Wika ng app', chooseLanguage: 'Piliin ang wika ng display' },
@@ -54,17 +51,15 @@ const normalizeLanguage = (value) => value === 'ar' ? 'ar-SA' : value
 export const LanguageProvider = ({ children }) => {
   const { currentUser } = useAuth()
   const [language, setLanguageState] = useState(() => {
-    const stored = normalizeLanguage(localStorage.getItem('novarix_language'))
-    return LANGUAGES.some(([code]) => code === stored) ? stored : 'en'
+    return 'en'
   })
 
   useEffect(() => {
     if (!currentUser?.id) return undefined
     userSettingsApi.get().then((response) => {
-      const saved = normalizeLanguage(response.data?.settings?.language)
-      if (saved && LANGUAGES.some(([code]) => code === saved)) {
-        setLanguageState(saved)
-        localStorage.setItem('novarix_language', saved)
+      if (response.data?.settings?.language && response.data.settings.language !== 'en') {
+        setLanguageState('en')
+        localStorage.setItem('novarix_language', 'en')
       }
     }).catch((error) => console.warn('Failed to load language preference', error))
     return undefined

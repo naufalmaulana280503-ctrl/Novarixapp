@@ -181,17 +181,17 @@ const Profile = ({ username: propUsername }) => {
             <div className="profile-stats-row" style={styles.statsRow}>
               <div style={styles.stat}>
                 <span style={styles.statNumber}>{formatNumber(postsCount)}</span>
-                <span style={styles.statLabel}>Postingan</span>
+                <span style={styles.statLabel}>Posts</span>
               </div>
               {!antiSpy && (
                 <>
                   <button type="button" onClick={() => setFollowListType('followers')} style={styles.statButton}>
                     <span style={styles.statNumber}>{formatNumber(followersCount)}</span>
-                    <span style={styles.statLabel}>Pengikut</span>
+                    <span style={styles.statLabel}>Followers</span>
                   </button>
                   <button type="button" onClick={() => setFollowListType('following')} style={styles.statButton}>
                     <span style={styles.statNumber}>{formatNumber(followingCount)}</span>
-                    <span style={styles.statLabel}>Mengikuti</span>
+                    <span style={styles.statLabel}>Following</span>
                   </button>
                 </>
               )}
@@ -228,7 +228,7 @@ const Profile = ({ username: propUsername }) => {
                 onClick={toggleFollow}
                 disabled={followLoading}
               >
-                {followLoading ? '...' : (isFollowing ? 'Mengikuti' : 'Ikuti')}
+                {followLoading ? '...' : (isFollowing ? 'Following' : 'Follow')}
               </button>
             )}
           </div>

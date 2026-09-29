@@ -53,8 +53,8 @@ const CreateGroupModal = ({ open, onClose, onCreated }) => {
     e.preventDefault()
     setError(null)
     if (!name.trim()) {
-      setError('Nama grup wajib diisi')
-      addToast({ type: 'error', text: 'Nama grup wajib diisi' })
+      setError('Group name is required')
+      addToast({ type: 'error', text: 'Group name is required' })
       return
     }
     setLoading(true)
@@ -69,15 +69,15 @@ const CreateGroupModal = ({ open, onClose, onCreated }) => {
       const payload = { name: name.trim(), description: description.trim(), avatarUrl, admins: admins.map(a => a.id) }
       const res = await api.post('/groups', payload)
       const created = res.data.group || res.data
-      addToast({ type: 'success', text: 'Grup berhasil dibuat!' })
+      addToast({ type: 'success', text: 'Group created successfully!' })
       onCreated && onCreated(created)
       onClose()
     } catch (err) {
       console.error('create group', err)
       const status = err?.response?.status
       const msg = err?.response?.data?.message || (status === 401
-        ? 'Sesi login tidak cocok. Silakan login ulang.'
-        : 'Gagal membuat grup')
+        ? 'Your login session is invalid. Please log in again.'
+        : 'Failed to create the group')
       setError(msg)
       addToast({ type: 'error', text: msg })
     } finally {
@@ -95,7 +95,7 @@ const CreateGroupModal = ({ open, onClose, onCreated }) => {
             <button onClick={onClose} className="w-10 h-10 rounded-full hover:bg-white/5 flex items-center justify-center text-[#aebac1]">
               <X className="w-5 h-5" />
             </button>
-            <h3 className="font-bold text-[17px] text-[#e9edef]">Grup Baru</h3>
+            <h3 className="font-bold text-[17px] text-[#e9edef]">New group</h3>
           </div>
         </div>
 
@@ -107,7 +107,7 @@ const CreateGroupModal = ({ open, onClose, onCreated }) => {
               ) : (
                 <div className="flex flex-col items-center gap-1">
                   <Camera className="w-6 h-6 text-[#8696a0] group-hover:text-[#00a884] transition-colors" />
-                  <span className="text-[10px] text-[#8696a0] group-hover:text-[#00a884]">Foto</span>
+                  <span className="text-[10px] text-[#8696a0] group-hover:text-[#00a884]">Photo</span>
                 </div>
               )}
               <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -115,24 +115,24 @@ const CreateGroupModal = ({ open, onClose, onCreated }) => {
               </div>
             </button>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setAvatarFile(f); setAvatarPreview(URL.createObjectURL(f)) } }} />
-            <p className="text-[12px] text-[#8696a0] mt-2">Ketuk untuk tambah foto grup</p>
+            <p className="text-[12px] text-[#8696a0] mt-2">Tap to add a group photo</p>
           </div>
 
           <div>
-            <label className="text-[13px] font-semibold text-[#8696a0] mb-1.5 block">Nama Grup</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Masukkan nama grup..." className="w-full bg-[#202c33] rounded-lg px-4 py-2.5 text-[15px] text-[#e9edef] placeholder:text-[#8696a0] outline-none border border-transparent focus:border-[#00a884] transition-colors" maxLength={50} autoFocus />
+            <label className="text-[13px] font-semibold text-[#8696a0] mb-1.5 block">Group name</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter a group name..." className="w-full bg-[#202c33] rounded-lg px-4 py-2.5 text-[15px] text-[#e9edef] placeholder:text-[#8696a0] outline-none border border-transparent focus:border-[#00a884] transition-colors" maxLength={50} autoFocus />
           </div>
 
           <div>
-            <label className="text-[13px] font-semibold text-[#8696a0] mb-1.5 block">Deskripsi <span className="font-normal opacity-60">(opsional)</span></label>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="Tentang grup ini..." className="w-full bg-[#202c33] rounded-lg px-4 py-2.5 text-[14px] text-[#e9edef] placeholder:text-[#8696a0] outline-none border border-transparent focus:border-[#00a884] transition-colors resize-none" maxLength={200} />
+            <label className="text-[13px] font-semibold text-[#8696a0] mb-1.5 block">Description <span className="font-normal opacity-60">(optional)</span></label>
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="About this group..." className="w-full bg-[#202c33] rounded-lg px-4 py-2.5 text-[14px] text-[#e9edef] placeholder:text-[#8696a0] outline-none border border-transparent focus:border-[#00a884] transition-colors resize-none" maxLength={200} />
           </div>
 
           <div>
-            <label className="text-[13px] font-semibold text-[#8696a0] mb-1.5 block">Tambah Admin <span className="font-normal opacity-60">(opsional)</span></label>
+            <label className="text-[13px] font-semibold text-[#8696a0] mb-1.5 block">Add admins <span className="font-normal opacity-60">(optional)</span></label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8696a0]" />
-              <input value={searchQuery} onChange={(e) => handleSearch(e.target.value)} placeholder="Cari nama atau @username..." className="w-full bg-[#202c33] rounded-lg pl-10 pr-4 py-2.5 text-[14px] text-[#e9edef] placeholder:text-[#8696a0] outline-none border border-transparent focus:border-[#00a884] transition-colors" />
+              <input value={searchQuery} onChange={(e) => handleSearch(e.target.value)} placeholder="Search by name or @username..." className="w-full bg-[#202c33] rounded-lg pl-10 pr-4 py-2.5 text-[14px] text-[#e9edef] placeholder:text-[#8696a0] outline-none border border-transparent focus:border-[#00a884] transition-colors" />
             </div>
             {admins.length > 0 && (
               <div className="flex flex-wrap gap-2 mt-2">
@@ -171,9 +171,9 @@ const CreateGroupModal = ({ open, onClose, onCreated }) => {
           {error && <div className="px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-[13px] text-red-400">{error}</div>}
 
           <div className="flex items-center justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-lg text-[14px] font-semibold text-[#00a884] hover:bg-[#00a884]/10 transition-colors">Batal</button>
+            <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-lg text-[14px] font-semibold text-[#00a884] hover:bg-[#00a884]/10 transition-colors">Cancel</button>
             <button type="submit" disabled={loading || !name.trim()} className="px-5 py-2.5 rounded-lg bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] text-[14px] font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center gap-2">
-              {loading ? (<><div className="w-4 h-4 rounded-full border-2 border-[#111b21]/30 border-t-[#111b21] animate-spin" /> Membuat...</>) : (<><Check className="w-4 h-4" /> Buat Grup</>)}
+              {loading ? (<><div className="w-4 h-4 rounded-full border-2 border-[#111b21]/30 border-t-[#111b21] animate-spin" /> Creating...</>) : (<><Check className="w-4 h-4" /> Create group</>)}
             </button>
           </div>
         </form>

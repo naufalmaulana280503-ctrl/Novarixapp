@@ -131,7 +131,7 @@ const ModernNavbar = ({ transparent = false }) => {
           {searchOpen && searchQuery.trim().length >= 2 && (
             <div style={styles.searchResults}>
               {searchResults.length === 0 ? (
-                <div style={styles.emptySearch}>Tidak ada pengguna</div>
+                <div style={styles.emptySearch}>No users found</div>
               ) : searchResults.map((result) => (
                 <button
                   key={result.id}
@@ -160,13 +160,12 @@ const ModernNavbar = ({ transparent = false }) => {
           <NotificationCenter />
         </div>
         <div style={styles.actionWrap}>
-          <button type="button" onClick={() => { setMessagesOpen(value => !value); setNotificationsOpen(false) }} style={styles.iconButton} title="Pesan" aria-label="Pesan"><Mail size={20} strokeWidth={2} /></button>
+          <button type="button" onClick={() => { setMessagesOpen(value => !value); setNotificationsOpen(false) }} style={styles.iconButton} title="Messages" aria-label="Messages"><Mail size={20} strokeWidth={2} /></button>
           {messagesOpen && <div style={styles.dropdown}>
-            <div style={styles.dropdownHeader}><strong>Pesan masuk</strong><button type="button" onClick={() => setMessagesOpen(false)} style={styles.closeButton} title="Tutup"><X size={15} /></button></div>
-            {conversations.length === 0 ? <div style={styles.emptyDropdown}>Belum ada percakapan</div> : conversations.slice(0, 5).map((conversation) => <button type="button" key={conversation.userId} style={styles.messageItem} onClick={() => { setMessagesOpen(false); navigate(`/chat/${conversation.userId}`) }}><strong>{conversation.displayName || 'Pengguna'}</strong><span>{conversation.lastMessage || 'Buka percakapan'}</span></button>)}
-            <button type="button" style={styles.openMessages} onClick={() => { setMessagesOpen(false); navigate('/chat') }}>Buka semua pesan</button>
-          </div>}
-        </div>
+            <div style={styles.dropdownHeader}><strong>Inbox</strong><button type="button" onClick={() => setMessagesOpen(false)} style={styles.closeButton} title="Close"><X size={15} /></button></div>
+            {conversations.length === 0 ? <div style={styles.emptyDropdown}>No conversations yet</div> : conversations.slice(0, 5).map((conversation) => <button type="button" key={conversation.userId} style={styles.messageItem} onClick={() => { setMessagesOpen(false); navigate(`/chat/${conversation.userId}`) }}><strong>{conversation.displayName || 'User'}</strong><span>{conversation.lastMessage || 'Open conversation'}</span></button>)}
+            <button type="button" style={styles.openMessages} onClick={() => { setMessagesOpen(false); navigate('/chat') }}>Open all messages</button>
+          </div>}        </div>
 
         {isAdmin && (
           <div style={{ position: 'relative' }} ref={menuRef}>

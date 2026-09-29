@@ -41,6 +41,7 @@ import StoryUpload from './pages/StoryUpload'
 import SavedPosts from './pages/SavedPosts'
 import ProfileEdit from './pages/ProfileEdit'
 import ErrorBoundary from './components/ErrorBoundary'
+import MusicPlayerWidget from './components/MusicPlayerWidget'
 
 const ProtectedRoute = ({ children }) => {
   const { currentUser, loading, syncing } = useAuth()
@@ -462,6 +463,7 @@ const App = () => {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
           {currentUser && <BottomNav />}
+          {currentUser && <MusicPlayerWidget />}
       </ToastProvider>
     </ErrorBoundary>
     </>

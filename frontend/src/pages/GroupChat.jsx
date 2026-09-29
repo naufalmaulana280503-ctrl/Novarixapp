@@ -60,10 +60,10 @@ const fmtTime = (ts) => {
   const d = new Date(ts)
   const today = new Date()
   const sameDay = d.toDateString() === today.toDateString()
-  if (sameDay) return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })
+  if (sameDay) return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
   const diffDays = Math.floor((today - d) / (24 * 3600 * 1000))
-  if (diffDays < 7) return d.toLocaleDateString('id-ID', { weekday: 'short' })
-  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })
+  if (diffDays < 7) return d.toLocaleDateString('en-US', { weekday: 'short' })
+  return d.toLocaleDateString('en-US', { day: '2-digit', month: 'short' })
 }
 
 const fmtDateLabel = (ts) => {
@@ -71,9 +71,9 @@ const fmtDateLabel = (ts) => {
   const today = new Date()
   const yesterday = new Date(today)
   yesterday.setDate(today.getDate() - 1)
-  if (date.toDateString() === today.toDateString()) return 'Hari ini'
-  if (date.toDateString() === yesterday.toDateString()) return 'Kemarin'
-  return date.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  if (date.toDateString() === today.toDateString()) return 'Today'
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
+  return date.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 const resolveMedia = (url) => {
@@ -133,7 +133,7 @@ const PollBubble = ({ pollId, mine }) => {
     return (
       <div className="min-w-[260px] flex items-center gap-2 py-2">
         <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-        <span className="text-xs opacity-80">Memuat polling...</span>
+        <span className="text-xs opacity-80">Loading poll...</span>
       </div>
     )
   }
@@ -152,7 +152,7 @@ const PollBubble = ({ pollId, mine }) => {
           <p className="text-sm font-bold leading-snug">{poll.question}</p>
           {isExpired && (
             <span className="mt-1 inline-flex items-center gap-1 text-[10px] opacity-70">
-              <Clock className="w-3 h-3" /> Sudah ditutup
+              <Clock className="w-3 h-3" /> Closed
             </span>
           )}
         </div>
@@ -193,10 +193,10 @@ const PollBubble = ({ pollId, mine }) => {
         })}
       </div>
       <div className="mt-3 flex items-center justify-between text-[11px] opacity-80">
-        <span>{total} suara</span>
+        <span>{total} votes</span>
         {poll.expiresAt && !isExpired && (
           <span className="inline-flex items-center gap-1">
-            <Clock className="w-3 h-3" /> Berakhir {fmtTime(poll.expiresAt)}
+            <Clock className="w-3 h-3" /> Ends {fmtTime(poll.expiresAt)}
           </span>
         )}
       </div>

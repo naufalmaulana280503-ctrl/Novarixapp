@@ -65,7 +65,7 @@ export default function Settings() {
   const toggleAppearance = async () => {
     const next = !appearanceDark
     setAppearanceDark(next)
-    addToast({ type: 'success', text: next ? 'Mode gelap aktif' : 'Mode terang aktif' })
+    addToast({ type: 'success', text: next ? 'Dark mode enabled' : 'Light mode enabled' })
     await updateUserSettings({ appearance: next ? 'dark' : 'light' })
     setTheme(next ? 'dark' : 'light')
   }
@@ -73,14 +73,14 @@ export default function Settings() {
   const toggleAntiSpy = async () => {
     const next = !antiSpy
     setAntiSpy(next)
-    addToast({ type: 'success', text: next ? 'Anti-Spy aktif' : 'Anti-Spy nonaktif' })
+    addToast({ type: 'success', text: next ? 'Anti-Spy enabled' : 'Anti-Spy disabled' })
     await updateUserSettings({ anti_spy: next })
   }
 
   const togglePrivateAccount = async () => {
     const next = !privateAccount
     setPrivateAccount(next)
-    addToast({ type: 'success', text: next ? 'Akun privat aktif' : 'Akun publik aktif' })
+    addToast({ type: 'success', text: next ? 'Private account enabled' : 'Public account enabled' })
   }
 
   if (loading) return (
@@ -100,13 +100,13 @@ export default function Settings() {
 
         {/* Account Section */}
         <div className="settings-section">
-          <div className="settings-section-title">Akun & Keamanan</div>
+          <div className="settings-section-title">Account & security</div>
           <Link to="/settings/profile" className="settings-row" style={{ textDecoration: 'none', color: 'inherit' }}>
             <div className="settings-row-left">
               <div className="settings-row-icon"><UserPlus size={20} /></div>
               <div className="settings-row-text">
                 <h4>Profil</h4>
-                <p>Edit nama, bio, foto profil</p>
+                <p>Edit your name, bio, and profile photo</p>
               </div>
             </div>
             <div className="settings-row-right"><ChevronRight size={18} /></div>
@@ -115,8 +115,8 @@ export default function Settings() {
             <div className="settings-row-left">
               <div className="settings-row-icon"><Lock size={20} /></div>
               <div className="settings-row-text">
-                <h4>Ganti Password</h4>
-                <p>Ubah password akun kamu</p>
+                <h4>Change password</h4>
+                <p>Update your account password</p>
               </div>
             </div>
             <div className="settings-row-right"><ChevronRight size={18} /></div>
@@ -125,8 +125,8 @@ export default function Settings() {
             <div className="settings-row-left">
               <div className="settings-row-icon"><Shield size={20} /></div>
               <div className="settings-row-text">
-                <h4>Autentikasi Dua Faktor</h4>
-                <p>Tambahkan lapisan keamanan</p>
+                <h4>Two-factor authentication</h4>
+                <p>Add another layer of security</p>
               </div>
             </div>
             <div className="settings-row-right"><ChevronRight size={18} /></div>
@@ -135,13 +135,13 @@ export default function Settings() {
 
         {/* Privacy Section */}
         <div className="settings-section">
-          <div className="settings-section-title">Privasi</div>
+          <div className="settings-section-title">Privacy</div>
           <div className="settings-row">
             <div className="settings-row-left">
               <div className="settings-row-icon"><Eye size={20} /></div>
               <div className="settings-row-text">
-                <h4>Akun Privat</h4>
-                <p>Hanya pengikut yang bisa melihat postingan</p>
+                <h4>Private account</h4>
+                <p>Only followers can see your posts</p>
               </div>
             </div>
             <label className="toggle-switch">
@@ -154,7 +154,7 @@ export default function Settings() {
               <div className="settings-row-icon"><Shield size={20} /></div>
               <div className="settings-row-text">
                 <h4>Anti-Spy Mode</h4>
-                <p>Sembunyikan info sensitif di layar</p>
+                <p>Hide sensitive information on screen</p>
               </div>
             </div>
             <label className="toggle-switch">
@@ -166,8 +166,8 @@ export default function Settings() {
             <div className="settings-row-left">
               <div className="settings-row-icon"><Lock size={20} /></div>
               <div className="settings-row-text">
-                <h4>Akun yang Diblokir</h4>
-                <p>Kelola daftar blokir</p>
+                <h4>Blocked accounts</h4>
+                <p>Manage your block list</p>
               </div>
             </div>
             <div className="settings-row-right"><ChevronRight size={18} /></div>
@@ -176,13 +176,13 @@ export default function Settings() {
 
         {/* Notifications Section */}
         <div className="settings-section">
-          <div className="settings-section-title">Notifikasi & Aktivitas</div>
+          <div className="settings-section-title">Notifications & activity</div>
           <div className="settings-row">
             <div className="settings-row-left">
               <div className="settings-row-icon"><Bell size={20} /></div>
               <div className="settings-row-text">
-                <h4>Notifikasi Push</h4>
-                <p>Notifikasi di perangkat</p>
+                <h4>Push notifications</h4>
+                <p>Notifications on your device</p>
               </div>
             </div>
             <label className="toggle-switch">
@@ -194,8 +194,8 @@ export default function Settings() {
             <div className="settings-row-left">
               <div className="settings-row-icon"><Globe size={20} /></div>
               <div className="settings-row-text">
-                <h4>Notifikasi Email</h4>
-                <p>Update via email</p>
+                <h4>Email notifications</h4>
+                <p>Updates by email</p>
               </div>
             </div>
             <label className="toggle-switch">
@@ -207,8 +207,8 @@ export default function Settings() {
             <div className="settings-row-left">
               <div className="settings-row-icon"><Clock size={20} /></div>
               <div className="settings-row-text">
-                <h4>Riwayat Aktivitas</h4>
-                <p>Lihat aktivitas terakhir</p>
+                <h4>Activity history</h4>
+                <p>View your recent activity</p>
               </div>
             </div>
             <div className="settings-row-right"><ChevronRight size={18} /></div>
@@ -217,13 +217,13 @@ export default function Settings() {
 
         {/* Content Preferences */}
         <div className="settings-section">
-          <div className="settings-section-title">Preferensi Konten</div>
+          <div className="settings-section-title">Content preferences</div>
           <div className="settings-row">
             <div className="settings-row-left">
               <div className="settings-row-icon"><Heart size={20} /></div>
               <div className="settings-row-text">
-                <h4>Konten yang Disukai</h4>
-                <p>Lihat semua postingan yang kamu sukai</p>
+                <h4>Liked content</h4>
+                <p>View all posts you liked</p>
               </div>
             </div>
             <div className="settings-row-right"><ChevronRight size={18} /></div>
@@ -232,8 +232,8 @@ export default function Settings() {
             <div className="settings-row-left">
               <div className="settings-row-icon"><Download size={20} /></div>
               <div className="settings-row-text">
-                <h4>Penyimpanan & Data</h4>
-                <p>Kelola penggunaan data</p>
+                <h4>Storage & data</h4>
+                <p>Manage your data usage</p>
               </div>
             </div>
             <div className="settings-row-right"><ChevronRight size={18} /></div>
@@ -242,8 +242,8 @@ export default function Settings() {
             <div className="settings-row-left">
               <div className="settings-row-icon"><Smartphone size={20} /></div>
               <div className="settings-row-text">
-                <h4>Hemat Data</h4>
-                <p>Kurangi penggunaan data seluler</p>
+                <h4>Data saver</h4>
+                <p>Reduce mobile data usage</p>
               </div>
             </div>
             <label className="toggle-switch">
@@ -255,8 +255,8 @@ export default function Settings() {
             <div className="settings-row-left">
               <div className="settings-row-icon"><Globe size={20} /></div>
               <div className="settings-row-text">
-                <h4>Putar Otomatis</h4>
-                <p>Putar video otomatis di feed</p>
+                <h4>Autoplay</h4>
+                <p>Automatically play videos in the feed</p>
               </div>
             </div>
             <label className="toggle-switch">
@@ -268,13 +268,13 @@ export default function Settings() {
 
         {/* Appearance Section */}
         <div className="settings-section">
-          <div className="settings-section-title">Tampilan</div>
+          <div className="settings-section-title">Appearance</div>
           <div className="settings-row">
             <div className="settings-row-left">
               <div className="settings-row-icon"><Palette size={20} /></div>
               <div className="settings-row-text">
                 <h4>Tema</h4>
-                <p>{appearanceDark ? 'Mode Gelap' : 'Mode Terang'}</p>
+                <p>{appearanceDark ? 'Dark mode' : 'Light mode'}</p>
               </div>
             </div>
             <label className="toggle-switch">
@@ -309,13 +309,13 @@ export default function Settings() {
 
         {/* Support & About */}
         <div className="settings-section">
-          <div className="settings-section-title">Bantuan & Lainnya</div>
+          <div className="settings-section-title">Help & about</div>
           <div className="settings-row">
             <div className="settings-row-left">
               <div className="settings-row-icon"><HelpCircle size={20} /></div>
               <div className="settings-row-text">
-                <h4>Bantuan</h4>
-                <p>Pusat bantuan & FAQ</p>
+                <h4>Help</h4>
+                <p>Help center & FAQ</p>
               </div>
             </div>
             <div className="settings-row-right"><ChevronRight size={18} /></div>
@@ -324,8 +324,8 @@ export default function Settings() {
             <div className="settings-row-left">
               <div className="settings-row-icon"><Flag size={20} /></div>
               <div className="settings-row-text">
-                <h4>Laporkan Masalah</h4>
-                <p>Kirim laporan bug</p>
+                <h4>Report a problem</h4>
+                <p>Send a bug report</p>
               </div>
             </div>
             <div className="settings-row-right"><ChevronRight size={18} /></div>
@@ -334,7 +334,7 @@ export default function Settings() {
             <div className="settings-row-left">
               <div className="settings-row-icon"><Info size={20} /></div>
               <div className="settings-row-text">
-                <h4>Tentang Novarix</h4>
+                <h4>About Novarix</h4>
                 <p>Versi 1.0.0</p>
               </div>
             </div>
@@ -351,7 +351,7 @@ export default function Settings() {
             }}
             style={styles.logoutBtn}
           >
-            Keluar
+            Sign out
           </button>
         </div>
       </div>

@@ -35,10 +35,10 @@ const fmtTime = (ts) => {
   const d = new Date(ts)
   const today = new Date()
   const sameDay = d.toDateString() === today.toDateString()
-  if (sameDay) return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+  if (sameDay) return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
   const diffDays = Math.floor((today - d) / (24 * 3600 * 1000))
-  if (diffDays < 7) return d.toLocaleDateString('id-ID', { weekday: 'short' })
-  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })
+  if (diffDays < 7) return d.toLocaleDateString('en-US', { weekday: 'short' })
+  return d.toLocaleDateString('en-US', { day: '2-digit', month: 'short' })
 }
 
 const fmtDuration = (sec) => {
@@ -98,7 +98,7 @@ const Calls = () => {
               'from-cyan-400 to-blue-600',
             ][i % 6],
             online: !!u.online,
-            lastSeen: u.lastSeen ? (u.online ? 'online' : new Date(u.lastSeen).toLocaleTimeString('id-ID')) : 'offline',
+            lastSeen: u.lastSeen ? (u.online ? 'online' : new Date(u.lastSeen).toLocaleTimeString('en-US')) : 'offline',
           })))
         }
       }).catch(() => {})
@@ -144,7 +144,7 @@ const Calls = () => {
       if (String(targetUserId) !== String(currentUser?.id)) return
       if (String(fromUserId) === String(currentUser?.id)) return
       const contact = contacts.find(c => String(c.id) === String(fromUserId))
-      addToast({ type: 'info', text: `Panggilan masuk ${type} dari ${initiatorInfo?.displayName || contact?.displayName || 'Seseorang'}` })
+      addToast({ type: 'info', text: `Incoming ${type} call from ${initiatorInfo?.displayName || contact?.displayName || 'someone'}` })
       setTimeout(async () => {
         try {
           const isScreen = type === 'screen'
@@ -175,7 +175,7 @@ const Calls = () => {
           setActiveCall({
             type, roomId,
             targetUserId: fromUserId,
-            targetName: initiatorInfo?.displayName || contact?.displayName || 'Seseorang',
+            targetName: initiatorInfo?.displayName || contact?.displayName || 'someone',
             targetColor: contact?.avatarColor || 'from-sky-400 via-cyan-500 to-emerald-400',
             status: 'connected', role: 'receiver',
             micOn: true, camOn: type === 'video', screen: type === 'screen',
@@ -185,7 +185,7 @@ const Calls = () => {
           callTimerRef.current = setInterval(() => {
             setCallElapsed(Math.floor((Date.now() - startTs) / 1000))
           }, 1000)
-          addToast({ type: 'success', text: 'Panggilan masuk diterima' })
+          addToast({ type: 'success', text: 'Incoming call accepted' })
         } catch (err) {
           console.warn('incoming call handler err', err)
         }
@@ -230,7 +230,7 @@ const Calls = () => {
             audio.getAudioTracks().forEach(t => stream.addTrack(t))
           } catch {}
         } catch (err) {
-          addToast({ type: 'error', text: 'Gagal share screen: ' + (err?.message || 'dibatalkan user') })
+          addToast({ type: 'error', text: 'Failed to share screen: ' + (err?.message || 'user cancelled') })
           return
         }
       } else {
@@ -320,7 +320,7 @@ const Calls = () => {
 
     } catch (err) {
       console.error('initiate call error:', err)
-      addToast({ type: 'error', text: 'Gagal memulai panggilan: ' + (err?.message || 'Izin ditolak') })
+      addToast({ type: 'error', text: 'Failed to start call: ' + (err?.message || 'permission denied') })
       endCallInternal(true)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -402,10 +402,10 @@ const Calls = () => {
         <div className="w-full max-w-3xl">
           {/* Back arrow */}
           <button
-            onClick={() => !confirm('Akhiri panggilan dan kembali?') || endCall()}
+            onClick={() => !confirm('End call and go back?') || endCall()}
             className="mb-3 inline-flex items-center gap-2 text-neutral-400 hover:text-white text-sm"
           >
-            <ArrowLeft className="w-4 h-4" /> Kembali (akhiri panggilan)
+            <ArrowLeft className="w-4 h-4" /> Back (end call)
           </button>
           <div
             className="rounded-3xl border border-white/10 overflow-hidden shadow-2xl"
@@ -419,7 +419,7 @@ const Calls = () => {
             <div className="px-6 pt-6 pb-3 flex items-start justify-between">
               <div>
                 <div className="text-xs text-neutral-400">
-                  {activeCall.type === 'voice' ? 'Panggilan Suara' : activeCall.type === 'video' ? 'Panggilan Video' : 'Berbagi Layar'}
+                  {activeCall.type === 'voice' ? 'Voice call' : activeCall.type === 'video' ? 'Video call' : 'Screen share'}
                   <div className="mt-0.5 text-neutral-500">
                     Dengan: {activeCall.targetName} · {activeCall.status === 'calling' ? 'Menghubungi...' : activeCall.status === 'connected' ? 'Terhubung' : 'Berakhir'}
                   </div>
@@ -460,7 +460,7 @@ const Calls = () => {
                     <span className="absolute inset-0 rounded-full border-4 border-emerald-400/20 animate-ping" />
                   </div>
                   <h2 className="text-3xl font-bold mb-1">{activeCall.targetName}</h2>
-                  <p className="text-neutral-400 text-sm">{activeCall.status === 'calling' ? 'Sedang memanggil...' : 'Panggilan suara aktif'}</p>
+                  <p className="text-neutral-400 text-sm">{activeCall.status === 'calling' ? 'Calling...' : 'Voice call active'}</p>
                 </div>
               )}
             </div>
@@ -507,7 +507,7 @@ const Calls = () => {
                 <button
                   onClick={endCall}
                   className="w-16 h-16 sm:w-[76px] sm:h-[76px] rounded-full bg-cyan-500 hover:bg-cyan-400 text-white flex items-center justify-center transition shadow-2xl shadow-cyan-500/40 scale-105 hover:scale-110"
-                  title="Akhiri panggilan"
+                  title="End call"
                 >
                   <PhoneOff className="w-7 h-7 sm:w-8 sm:h-8 rotate-[135deg]" />
                 </button>
@@ -552,8 +552,8 @@ const Calls = () => {
               <h1 className="font-bold tracking-tight text-lg nova-gradient-text nova-animate-gradient">{t('calls')}</h1>
             </div>
             <button
-              onClick={() => { addToast({ type: 'info', text: 'Pilih kontak untuk memulai panggilan baru' }); setTab('contacts') }}
-              title="Panggilan baru"
+              onClick={() => { addToast({ type: 'info', text: 'Select a contact to start a new call' }); setTab('contacts') }}
+              title="New call"
               className="w-9 h-9 rounded-xl nova-gradient-bg nova-animate-gradient flex items-center justify-center hover:brightness-110 transition shadow-lg shadow-cyan-500/25"
             >
               <Plus className="w-4.5 h-4.5 text-white" />
@@ -565,7 +565,7 @@ const Calls = () => {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={tab === 'history' ? 'Cari riwayat panggilan...' : 'Cari kontak...'}
+              placeholder={tab === 'history' ? 'Search call history...' : 'Search contacts...'}
               className="w-full bg-[#1a1a20] border border-neutral-800 rounded-xl pl-9 pr-3 py-2 text-sm text-neutral-200 placeholder-neutral-500 outline-none focus:border-cyan-500/50 focus:ring-2 focus:ring-cyan-500/10 transition"
             />
           </div>
@@ -580,7 +580,7 @@ const Calls = () => {
               }`}
             >
               <Phone className="w-3.5 h-3.5" />
-              Riwayat
+              History
             </button>
             <button
               onClick={() => setTab('contacts')}
@@ -591,7 +591,7 @@ const Calls = () => {
               }`}
             >
               <Users className="w-3.5 h-3.5" />
-              Kontak
+              Contacts
             </button>
           </div>
         </div>
@@ -606,12 +606,12 @@ const Calls = () => {
             ) : filteredHistory.length === 0 ? (
               <div className="p-8 text-center text-neutral-500 text-sm">
                 <Phone className="w-8 h-8 mx-auto mb-3 opacity-50" />
-                <p>Belum ada riwayat panggilan</p>
+                <p>No call history yet</p>
                 <button
                   onClick={() => setTab('contacts')}
                   className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl nova-gradient-bg nova-animate-gradient text-white text-xs font-semibold"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Panggil Kontak
+                  <Plus className="w-3.5 h-3.5" /> Call contact
                 </button>
               </div>
             ) : (
@@ -690,7 +690,7 @@ const Calls = () => {
                           <h3 className="font-semibold text-sm truncate pr-2">{c.displayName}</h3>
                         </div>
                         <p className="text-[11px] text-neutral-500">
-                          {c.online ? <span className="text-emerald-400">● Online</span> : `Terakhir dilihat ${c.lastSeen}`}
+                          {c.online ? <span className="text-emerald-400">● Online</span> : `Last seen ${c.lastSeen}`}
                         </p>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
@@ -711,7 +711,7 @@ const Calls = () => {
                         <button
                           onClick={() => initiateCall('screen', c.id, c.displayName, c.avatarColor)}
                           className="w-9 h-9 rounded-full bg-cyan-500/15 text-cyan-400 hover:bg-cyan-500/25 border border-cyan-500/30 flex items-center justify-center transition"
-                          title="Berbagi layar"
+                          title="Screen share"
                         >
                           <Monitor className="w-4 h-4" />
                         </button>
@@ -733,7 +733,7 @@ const Calls = () => {
             onClick={() => setMobilePanel('list')}
             className="sm:hidden mb-4 inline-flex items-center gap-2 text-neutral-400 hover:text-white text-sm -ml-2"
           >
-            <ArrowLeft className="w-4 h-4" /> Kembali
+            <ArrowLeft className="w-4 h-4" /> Back
           </button>
           {/* Hero */}
           <div className="mb-10 p-8 rounded-3xl border border-white/5"
@@ -744,18 +744,18 @@ const Calls = () => {
                 <Phone className="w-8 h-8 text-white" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold mb-1 nova-gradient-text nova-animate-gradient">Panggilan Cepat</h2>
-                <p className="text-neutral-400 text-sm">Suara, video, dan share screen. Semua panggilan menggunakan WebRTC end-to-end via Socket.IO.</p>
+                <h2 className="text-2xl font-bold mb-1 nova-gradient-text nova-animate-gradient">Quick calls</h2>
+                <p className="text-neutral-400 text-sm">Voice, video, and screen sharing. All calls use end-to-end WebRTC via Socket.IO.</p>
               </div>
             </div>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-6">
               {[
-                { type: 'voice', Icon: Phone, label: 'Panggilan Suara', desc: 'Hanya audio, hemat kuota', accent: 'emerald' },
-                { type: 'video', Icon: Video, label: 'Panggilan Video', desc: 'Tampilkan wajah via kamera', accent: 'sky' },
-                { type: 'screen', Icon: Monitor, label: 'Berbagi Layar', desc: 'Presentasi / nonton bareng', accent: 'cyan' },
-                { type: 'ai', Icon: Bot, label: 'AI Call', desc: 'Bantuan AI saat audio', accent: 'amber' },
-                { type: 'screening', Icon: ShieldCheck, label: 'Call Screening', desc: 'Saring panggilan masuk', accent: 'cyan' },
+                { type: 'voice', Icon: Phone, label: 'Voice call', desc: 'Audio only, data-efficient', accent: 'emerald' },
+                { type: 'video', Icon: Video, label: 'Video call', desc: 'Face-to-face with your camera', accent: 'sky' },
+                { type: 'screen', Icon: Monitor, label: 'Screen share', desc: 'Presentations & co-watching', accent: 'cyan' },
+                { type: 'ai', Icon: Bot, label: 'AI Call', desc: 'AI assistance during audio', accent: 'amber' },
+                { type: 'screening', Icon: ShieldCheck, label: 'Call screening', desc: 'Filter incoming calls', accent: 'cyan' },
               ].map(({ type, Icon, label, desc, accent }) => (
                 <button
                   key={type}
@@ -765,10 +765,10 @@ const Calls = () => {
                     // Open dialog to choose contact -> pick first available by default
                     const first = filteredContacts[0] || contacts[0]
                     if (first) {
-                      addToast({ type: 'info', text: `Memulai ${label} ke ${first.displayName}...` })
+                      addToast({ type: 'info', text: `Starting ${label} to ${first.displayName}...` })
                       initiateCall(type === 'ai' || type === 'screening' ? 'voice' : type, first.id, first.displayName, first.avatarColor, type)
                     } else {
-                      addToast({ type: 'error', text: 'Tidak ada kontak tersedia' })
+                      addToast({ type: 'error', text: 'No contacts available' })
                     }
                   }}
                   className={`text-left p-4 rounded-2xl border transition group ${
@@ -793,7 +793,7 @@ const Calls = () => {
                   <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
                     accent === 'emerald' ? 'text-emerald-400' : accent === 'sky' ? 'text-sky-400' : 'text-cyan-400'
                   } group-hover:gap-2 transition-all`}>
-                    Mulai <ChevronRight className="w-3 h-3" />
+                    Start <ChevronRight className="w-3 h-3" />
                   </span>
                 </button>
               ))}
@@ -805,10 +805,10 @@ const Calls = () => {
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-bold text-base inline-flex items-center gap-2">
                 <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
-                Kontak Favorit
+                Favorite contacts
               </h3>
               <button onClick={() => setTab('contacts')} className="text-xs nova-gradient-text font-semibold inline-flex items-center gap-0.5">
-                Lihat semua <ChevronRight className="w-3 h-3" />
+                View all <ChevronRight className="w-3 h-3" />
               </button>
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -851,7 +851,7 @@ const Calls = () => {
             <ol className="space-y-2 text-[13px] text-neutral-300">
               <li className="flex gap-2.5 items-start">
                 <span className="shrink-0 w-6 h-6 rounded-md nova-gradient-bg nova-animate-gradient text-white text-[11px] font-bold flex items-center justify-center mt-0.5">1</span>
-                <p>Pilih kontak dari tab <strong>Kontak</strong>, atau klik tombol <strong>Panggilan Suara / Video / Share Screen</strong> pada daftar riwayat / favorit.</p>
+                <p>Select a contact from the <strong>Contacts</strong> tab, or tap the <strong>Voice / Video / Share Screen</strong> buttons in the call history or favorites list.</p>
               </li>
               <li className="flex gap-2.5 items-start">
                 <span className="shrink-0 w-6 h-6 rounded-md nova-gradient-bg nova-animate-gradient text-white text-[11px] font-bold flex items-center justify-center mt-0.5">2</span>

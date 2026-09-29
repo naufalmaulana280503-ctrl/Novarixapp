@@ -14,7 +14,7 @@ export default function DonationAlertOverlay({ streamId }) {
 
   const speakAlert = (payload) => {
     if (!soundEnabled) return
-    const message = `${payload?.from || 'Seseorang'} mengirim gift ${payload?.amount || ''}`
+    const message = `${payload?.from || 'Someone'} sent a gift ${payload?.amount || ''}`
     if (voice === 'custom' && customSoundUrl) {
       const audio = new Audio(customSoundUrl)
       audio.volume = volume
@@ -50,10 +50,10 @@ export default function DonationAlertOverlay({ streamId }) {
         <strong>Gift sound</strong>
         <button type="button" onClick={() => setSoundEnabled((enabled) => !enabled)} style={styles.toggle}>{soundEnabled ? 'ON' : 'OFF'}</button>
         <select value={voice} onChange={(event) => setVoice(event.target.value)} style={styles.select} disabled={!soundEnabled}>
-          <option value="robot">Robot AI</option>
-          <option value="soft">Perempuan lembut</option>
-          <option value="barbar">Cowo barbar</option>
-          <option value="custom">Audio custom</option>
+          <option value="robot">AI Robot</option>
+          <option value="soft">Soft female</option>
+          <option value="barbar">Bold male</option>
+          <option value="custom">Custom audio</option>
         </select>
         <input type="range" min="0" max="1" step="0.05" value={volume} onChange={(event) => setVolume(Number(event.target.value))} disabled={!soundEnabled} />
         {voice === 'custom' && <input type="file" accept="audio/*" onChange={(event) => { const file = event.target.files?.[0]; if (file) { const url = URL.createObjectURL(file); customUrlRef.current = url; setCustomSoundUrl(url) } }} />}

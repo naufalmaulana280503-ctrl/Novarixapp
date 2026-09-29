@@ -45,7 +45,7 @@ const normalizeAuthError = (error, provider = '', context = 'login') => {
   const rawMessage = getErrorMessage(error)
   const message = rawMessage.toLowerCase()
   const status = error?.response?.status
-  const providerLabel = PROVIDER_LABELS[provider] || provider || 'sosial'
+  const providerLabel = PROVIDER_LABELS[provider] || provider || 'social'
   const noResponse = !error?.response && (
     Boolean(error?.request)
     || message.includes('network error')
@@ -54,38 +54,38 @@ const normalizeAuthError = (error, provider = '', context = 'login') => {
   )
 
   if (context === 'forgot') {
-    if (noResponse) return 'Server reset password tidak dapat dihubungi. Pastikan backend Novarix sedang berjalan lalu coba lagi.'
-    if (status >= 500) return 'Server sedang bermasalah. Coba kirim ulang permintaan reset password nanti.'
-    return 'Permintaan reset password gagal. Periksa alamat email lalu coba lagi.'
+    if (noResponse) return 'The password reset server cannot be reached. Make sure Novarix is running and try again.'
+    if (status >= 500) return 'The server is temporarily unavailable. Please try the password reset again later.'
+    return 'Password reset failed. Check your email address and try again.'
   }
 
   const supabaseMissing = /supabase.*(belum|not configured|tidak tersedia)|social login belum|vite_supabase|client supabase/.test(message)
   const providerUnavailable = /provider.*(not enabled|disabled)|unsupported provider|provider is not enabled/.test(message)
 
   if (supabaseMissing) {
-    return 'Login sosial belum dikonfigurasi. Gunakan email/username dan password untuk masuk.'
+    return 'Social login is not configured. Use your email, username, or phone number and password.'
   }
   if (provider && providerUnavailable) {
-    return `Login ${providerLabel} sementara belum tersedia. Gunakan email/username dan password untuk masuk.`
+    return `${providerLabel} login is not available yet. Use your email, username, or phone number and password.`
   }
   if (noResponse) {
-    return 'Server login tidak dapat dihubungi. Pastikan backend Novarix sedang berjalan lalu coba lagi.'
+    return 'The login server cannot be reached. Make sure Novarix is running and try again.'
   }
   if (status === 401 || /invalid credentials|email\/phone and password are required/.test(message)) {
-    return 'Email/username atau password salah. Periksa kembali kredensial Anda.'
+    return 'The email, username, phone number, or password is incorrect.'
   }
   if (status >= 500) {
-    return 'Server Novarix sedang bermasalah. Coba lagi sebentar.'
+    return 'The Novarix server is temporarily unavailable. Please try again shortly.'
   }
 
-  return 'Gagal login. Periksa kembali kredensial Anda lalu coba lagi.'
+  return 'Login failed. Check your credentials and try again.'
 }
 
 const getOAuthCallbackMessage = (code) => ({
-  oauth_not_configured: 'Login sosial belum dikonfigurasi. Gunakan email/username dan password.',
-  oauth_client_missing: 'Login sosial sedang tidak tersedia. Coba lagi nanti.',
-  oauth_no_session: 'Google tidak mengembalikan sesi login. Coba lagi.',
-  oauth_sync_failed: 'Login Google berhasil, tetapi sesi Novarix gagal dibuat. Coba lagi.',
+  oauth_not_configured: 'Social login is not configured. Use your email, username, or phone number and password.',
+  oauth_client_missing: 'Social login is temporarily unavailable. Please try again later.',
+  oauth_no_session: 'The provider did not return a login session. Please try again.',
+  oauth_sync_failed: 'Provider login succeeded, but the Novarix session could not be created. Please try again.',
 }[code] || '')
 
 const GmailIcon = ({ className = '' }) => (
@@ -107,17 +107,17 @@ const nativeOAuthLogin = async (provider, { onError, onSuccess, onLoading }) => 
   onLoading?.(true)
   try {
     if (!isSupabaseConfigured()) {
-      throw new Error('Supabase belum dikonfigurasi.')
+      throw new Error('Supabase is not configured.')
     }
 
     const supabase = getSupabase()
     if (!supabase || typeof supabase.auth?.signInWithOAuth !== 'function') {
-      throw new Error('Client Supabase tidak tersedia.')
+      throw new Error('The Supabase client is unavailable.')
     }
 
     const normalizedProvider = String(provider).toLowerCase()
     if (!Object.prototype.hasOwnProperty.call(PROVIDER_LABELS, normalizedProvider)) {
-      throw new Error(`Provider ${provider} tidak didukung.`)
+      throw new Error(`Provider ${provider} is not supported.`)
     }
     if (!isOAuthProviderEnabled(normalizedProvider)) {
       throw new Error('OAuth provider is not enabled')
@@ -139,7 +139,7 @@ const nativeOAuthLogin = async (provider, { onError, onSuccess, onLoading }) => 
     })
 
     if (error) throw error
-    onSuccess?.(`Mengarahkan ke autentikasi ${PROVIDER_LABELS[normalizedProvider]}...`)
+    onSuccess?.(`Redirecting to ${PROVIDER_LABELS[normalizedProvider]} authentication...`)
   } catch (error) {
     onError?.(error)
   } finally {
@@ -194,11 +194,11 @@ const Login = () => {
     setInfo('')
 
     if (!isValidIdentifier(identifier)) {
-      setError('Masukkan email, username, atau nomor telepon yang valid')
+      setError('Enter a valid email address, username, or phone number.')
       return
     }
     if (password.length < 6) {
-      setError('Password minimal 6 karakter')
+      setError('Password must be at least 6 characters.')
       return
     }
 
@@ -240,7 +240,7 @@ const Login = () => {
 
   const focusPhoneLogin = () => {
     setError('')
-    setInfo('Masukkan nomor telepon dan password untuk masuk.')
+    setInfo('Enter your phone number and password to sign in.')
     identifierInputRef.current?.focus()
   }
 
@@ -257,14 +257,14 @@ const Login = () => {
     setForgotMessage('')
 
     if (!isValidEmail(forgotEmail)) {
-      setForgotError('Masukkan alamat email yang valid.')
+      setForgotError('Enter a valid email address.')
       return
     }
 
     setForgotLoading(true)
     try {
       const response = await authApi.forgotPassword(forgotEmail.trim())
-      setForgotMessage(response.data?.message || 'Jika akun ditemukan, link reset password akan dikirim ke email Anda.')
+      setForgotMessage(response.data?.message || 'If the account exists, a password reset link will be sent to your email.')
     } catch (forgotRequestError) {
       setForgotError(normalizeAuthError(forgotRequestError, '', 'forgot'))
     } finally {
@@ -303,12 +303,12 @@ const Login = () => {
 
         <form onSubmit={handleSubmit} noValidate className="mt-7 space-y-5">
           <InputField
-            label="Email, Username, atau Nomor Telepon"
+            label="Email, Username, or Phone Number"
             type="text"
             name="identifier"
             Icon={Mail}
             inputRef={identifierInputRef}
-            placeholder="nama@gmail.com / username_keren / +628123456789"
+            placeholder="name@gmail.com / username / +628123456789"
             value={identifier}
             onChange={(event) => {
               setIdentifier(event.target.value)
@@ -316,7 +316,7 @@ const Login = () => {
             }}
             autoComplete="username"
             required
-            error={identifier && !isValidIdentifier(identifier) ? 'Masukkan email, username, atau nomor telepon yang valid' : ''}
+            error={identifier && !isValidIdentifier(identifier) ? 'Enter a valid email, username, or phone number.' : ''}
           />
 
           <InputField
@@ -324,7 +324,7 @@ const Login = () => {
             type={showPassword ? 'text' : 'password'}
             name="password"
             Icon={Lock}
-            placeholder="Minimal 6 karakter"
+            placeholder="At least 6 characters"
             value={password}
             onChange={(event) => {
               setPassword(event.target.value)
@@ -332,11 +332,11 @@ const Login = () => {
             }}
             autoComplete="current-password"
             required
-            error={password && password.length < 6 ? 'Password minimal 6 karakter' : ''}
+            error={password && password.length < 6 ? 'Password must be at least 6 characters.' : ''}
             rightAction={(
               <button
                 type="button"
-                aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword((visible) => !visible)}
                 className="login-input-toggle"
               >
@@ -347,7 +347,7 @@ const Login = () => {
 
           <div className="flex justify-end pt-0.5">
             <button type="button" onClick={openForgotPassword} className="login-link">
-              Lupa password?
+            Forgot password?
             </button>
           </div>
 
@@ -388,7 +388,7 @@ const Login = () => {
             className="login-social-discord"
           />
           <SocialButton
-            label="Nomor Telepon"
+            label="Phone"
             Icon={Phone}
             onClick={focusPhoneLogin}
             className="login-social-phone"
@@ -415,14 +415,14 @@ const Login = () => {
             <button
               type="button"
               className="login-modal-close"
-              aria-label="Tutup reset password"
+              aria-label="Close reset password"
               onClick={() => setForgotOpen(false)}
             >
               <X className="h-[18px] w-[18px]" />
             </button>
             <h2 id="forgot-password-title" className="text-xl font-black text-white">Reset password</h2>
             <p className="mt-2 text-sm leading-relaxed text-neutral-400">
-              Masukkan email akun Novarix. Jika akun ditemukan, kami akan mengirim link reset password.
+              Enter your Novarix email address. If the account exists, we will send a password reset link.
             </p>
 
             {forgotMessage ? (
@@ -432,7 +432,7 @@ const Login = () => {
               </div>
             ) : (
               <form onSubmit={handleForgotSubmit} noValidate className="mt-5 space-y-4">
-                <label htmlFor="forgot-email-input" className="login-field-label">Alamat Email</label>
+                <label htmlFor="forgot-email-input" className="login-field-label">Email address</label>
                 <input
                   id="forgot-email-input"
                   type="email"
@@ -442,7 +442,7 @@ const Login = () => {
                     setForgotEmail(event.target.value)
                     if (forgotError) setForgotError('')
                   }}
-                  placeholder="nama@gmail.com"
+                  placeholder="name@gmail.com"
                   autoComplete="email"
                   required
                   aria-invalid={Boolean(forgotError)}
@@ -452,13 +452,13 @@ const Login = () => {
                 {forgotError ? <p id="forgot-email-error" className="login-field-error">{forgotError}</p> : null}
                 <button type="submit" disabled={forgotLoading} className="login-primary-button">
                   {forgotLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-                  <span>{forgotLoading ? 'Mengirim...' : 'Kirim link reset'}</span>
+                  <span>{forgotLoading ? 'Sending...' : 'Send reset link'}</span>
                 </button>
               </form>
             )}
 
             <button type="button" className="login-modal-secondary" onClick={() => setForgotOpen(false)}>
-              Tutup
+              Close
             </button>
           </div>
         </div>
@@ -515,8 +515,8 @@ const SocialButton = ({ label, Icon, onClick, loading, className = '' }) => (
     type="button"
     onClick={onClick}
     disabled={loading}
-    title={`Login dengan ${label}`}
-    aria-label={`Login dengan ${label}`}
+    title={`Sign in with ${label}`}
+    aria-label={`Sign in with ${label}`}
     className={`login-social-button ${className}`}
   >
     {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Icon className="login-social-icon" />}

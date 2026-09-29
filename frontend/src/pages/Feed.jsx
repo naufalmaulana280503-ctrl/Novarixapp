@@ -5,6 +5,8 @@ import { api } from '../services/api'
 import AnonConfess from './AnonConfess'
 import PostComposer from '../components/PostComposer'
 import { useLanguage } from '../context/LanguageContext'
+import { useAuth } from '../context/AuthContext'
+import { recordDisinterest, recordInterest } from '../services/contentCuration'
 
 const Feed = () => {
   const [posts, setPosts] = useState([])
@@ -13,7 +15,9 @@ const Feed = () => {
   const [isCompact, setIsCompact] = useState(() => typeof window !== 'undefined' ? window.innerWidth <= 768 : false)
   const [scope, setScope] = useState('all')
   const [zone, setZone] = useState('showcase')
+  const [hiddenPostIds, setHiddenPostIds] = useState([])
   const { t } = useLanguage()
+  const { currentUser } = useAuth()
 
   const fetchFeed = useCallback(async (showSpinner = false) => {
     if (showSpinner) setLoading(true)
@@ -24,12 +28,29 @@ const Feed = () => {
       setPosts(nextPosts)
     } catch (err) {
       console.error('Failed to fetch feed:', err)
-      setError(err?.response?.data?.message || err.message || 'Feed tidak dapat dimuat.')
+      setError(err?.response?.data?.message || err.message || 'The feed could not be loaded.')
       setPosts([])
     } finally {
       setLoading(false)
     }
   }, [scope])
+
+  const visiblePosts = posts.filter((post) => !hiddenPostIds.includes(String(post.id)))
+
+  const handleInterest = async (post) => {
+    const userId = currentUser?.id || currentUser?.sub || currentUser?.user_id
+    if (userId) {
+      await recordInterest(userId, post.id, { source: 'feed', title: post.title || post.content || 'post' })
+    }
+  }
+
+  const handleDisinterest = async (post) => {
+    setHiddenPostIds((prev) => Array.from(new Set([...prev, String(post.id)])))
+    const userId = currentUser?.id || currentUser?.sub || currentUser?.user_id
+    if (userId) {
+      await recordDisinterest(userId, post.id, { source: 'feed', title: post.title || post.content || 'post' })
+    }
+  }
 
   useEffect(() => {
     const updateLayout = () => setIsCompact(window.innerWidth <= 768)
@@ -41,7 +62,7 @@ const Feed = () => {
   }, [fetchFeed, zone])
 
   if (zone === 'safe') {
-    return <div style={{ ...styles.container, flexDirection: 'column' }}><div style={{ ...styles.feedContainer, maxWidth: '100%', border: 'none', paddingTop: 16 }}><div style={styles.zoneTabs} role="tablist" aria-label="Zona feed">    <button type="button" role="tab" aria-selected={false} onClick={() => setZone('showcase')} style={styles.tab}>{t('feed')}</button><button type="button" role="tab" aria-selected={true} style={{ ...styles.tab, ...styles.activeTab }}>Safe Space</button></div><AnonConfess embedded /></div></div>
+    return <div style={{ ...styles.container, flexDirection: 'column' }}>    <div style={{ ...styles.feedContainer, maxWidth: '100%', border: 'none', paddingTop: 16 }}><div style={styles.zoneTabs} role="tablist" aria-label="Feed zones">    <button type="button" role="tab" aria-selected={false} onClick={() => setZone('showcase')} style={styles.tab}>{t('feed')}</button><button type="button" role="tab" aria-selected={true} style={{ ...styles.tab, ...styles.activeTab }}>Safe Space</button></div><AnonConfess embedded /></div></div>
   }
 
   if (loading) {
@@ -59,13 +80,13 @@ const Feed = () => {
         <div style={styles.feed}>
         <PostComposer compact onCreated={() => fetchFeed(true)} />
         <StoriesRow />
-          <div style={styles.zoneTabs} role="tablist" aria-label="Zona feed">
-            <button type="button" role="tab" aria-selected={true} onClick={() => setZone('showcase')} style={{ ...styles.tab, ...styles.activeTab }}>Zona Pamer</button>
+          <div style={styles.zoneTabs} role="tablist" aria-label="Feed zones">
+            <button type="button" role="tab" aria-selected={true} onClick={() => setZone('showcase')} style={{ ...styles.tab, ...styles.activeTab }}>Showcase</button>
             <button type="button" role="tab" aria-selected={false} onClick={() => setZone('safe')} style={styles.tab}>Safe Space</button>
           </div>
           <div style={styles.tabs} role="tablist" aria-label="Feed scope">
-            <button type="button" role="tab" aria-selected={scope === 'all'} onClick={() => setScope('all')} style={{ ...styles.tab, ...(scope === 'all' ? styles.activeTab : {}) }}>Untuk kamu</button>
-            <button type="button" role="tab" aria-selected={scope === 'following'} onClick={() => setScope('following')} style={{ ...styles.tab, ...(scope === 'following' ? styles.activeTab : {}) }}>Mengikuti</button>
+            <button type="button" role="tab" aria-selected={scope === 'all'} onClick={() => setScope('all')} style={{ ...styles.tab, ...(scope === 'all' ? styles.activeTab : {}) }}>For you</button>
+            <button type="button" role="tab" aria-selected={scope === 'following'} onClick={() => setScope('following')} style={{ ...styles.tab, ...(scope === 'following' ? styles.activeTab : {}) }}>Following</button>
           </div>
           {error && (
             <div style={styles.errorBox} role="alert">
@@ -73,12 +94,17 @@ const Feed = () => {
               <button type="button" onClick={() => fetchFeed(true)} style={styles.retryButton}>{t('retry')}</button>
             </div>
           )}
-          {!error && posts.map((post) => (
-            <PostCard key={post.id} post={post} />
+          {!error && visiblePosts.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              onInterested={handleInterest}
+              onDisinterested={handleDisinterest}
+            />
           ))}
-          {!error && posts.length === 0 && (
+          {!error && visiblePosts.length === 0 && (
             <div style={styles.empty}>
-              <p style={styles.emptyText}>{t('noPosts')}</p>
+              <p style={styles.emptyText}>No posts match your current preferences.</p>
             </div>
           )}
         </div>

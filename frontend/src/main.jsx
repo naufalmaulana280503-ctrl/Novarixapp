@@ -5,6 +5,7 @@ import App from './App'
 import { AuthProvider } from './context/AuthContext'
 import { LanguageProvider } from './context/LanguageContext'
 import { NotificationProvider } from './context/NotificationContext'
+import { MusicPlayerProvider } from './context/MusicPlayerContext'
 import './index.css'
 import './services/authPatch_v2'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -23,7 +24,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <NotificationProvider>
           <AuthProvider>
-            <LanguageProvider><App /></LanguageProvider>
+            <MusicPlayerProvider>
+              <LanguageProvider><App /></LanguageProvider>
+            </MusicPlayerProvider>
           </AuthProvider>
         </NotificationProvider>
       </BrowserRouter>

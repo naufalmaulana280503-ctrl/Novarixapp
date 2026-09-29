@@ -59,15 +59,15 @@ const fmtDateLabel = (ts) => {
   const today = new Date()
   const yesterday = new Date(today)
   yesterday.setDate(today.getDate() - 1)
-  if (date.toDateString() === today.toDateString()) return 'Hari ini'
-  if (date.toDateString() === yesterday.toDateString()) return 'Kemarin'
+  if (date.toDateString() === today.toDateString()) return 'Today'
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
   return date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 const fmtTime = (ts) => {
   if (!ts) return ''
   const d = new Date(ts)
-  return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
 }
 
 const resolveMedia = (url) => {
@@ -156,7 +156,7 @@ const MessageBubbleContent = ({ m, onPlayVoice }) => {
             <MapPin className="w-5 h-5 text-emerald-300" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold truncate">Lokasi</p>
+            <p className="text-sm font-semibold truncate">Location</p>
             <p className="text-[11px] opacity-80 truncate">{m.locationName}</p>
           </div>
         </div>
@@ -271,7 +271,7 @@ const Chat = () => {
   useEffect(() => {
     const h = ({ fromUserId, isTyping, fromDisplayName, conversationId }) => {
       if (selectedConversation && String(fromUserId) === String(selectedConversation)) {
-        setTypingText(isTyping ? `${fromDisplayName || 'Seseorang'} mengetik...` : '')
+        setTypingText(isTyping ? `${fromDisplayName || 'Someone'} is typing...` : '')
         if (isTyping) {
           setTimeout(() => setTypingText(''), 3000)
         }
@@ -594,7 +594,7 @@ const Chat = () => {
         navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000 })
       })
       const { latitude, longitude } = pos.coords
-      const label = `Lokasi (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`
+      const label = `Location (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`
       await sendPayload({ locationName: label, latitude, longitude })
     } catch (err) {
       console.error(err)
@@ -752,7 +752,7 @@ const Chat = () => {
     const handler = ({ callId, type, roomId, offer, fromUserId, fromSocket, initiatorInfo }) => {
       if (String(fromUserId) === String(currentUser?.id)) return
       if (selectedConversation && String(fromUserId) !== String(selectedConversation)) {
-        addToast({ type: 'info', text: `Panggilan masuk dari ${initiatorInfo?.displayName || 'Seseorang'}` })
+        addToast({ type: 'info', text: `Incoming call from ${initiatorInfo?.displayName || 'someone'}` })
       }
       setTimeout(async () => {
         try {
@@ -1303,7 +1303,7 @@ const Chat = () => {
                           <MapPin className="w-4 h-4" />
                         </span>
                         <div>
-                          <p className="font-semibold text-xs">Lokasi</p>
+                          <p className="font-semibold text-xs">Location</p>
                           <p className="text-[10px] text-neutral-500">Kirim lokasi saat ini</p>
                         </div>
                       </button>

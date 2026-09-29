@@ -42,17 +42,17 @@ const socialLogin = async (provider, { onError, onSuccess, onLoading }) => {
   try {
     if (!isSupabaseConfigured()) {
       throw new Error(
-        'Social Login belum aktif. Silakan atur VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY di file .env, lalu aktifkan provider Google atau Discord di dashboard Supabase.'
+        'Social login is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then enable Google or Discord in the Supabase dashboard.'
       )
     }
     const sb = getSupabase()
     if (!sb || typeof sb.auth?.signInWithOAuth !== 'function') {
-      throw new Error('Client Supabase tidak tersedia.')
+      throw new Error('The Supabase client is unavailable.')
     }
     const normalizedProvider = String(provider).toLowerCase()
     const validProviders = ['google', 'discord']
     if (!validProviders.includes(normalizedProvider)) {
-      throw new Error(`Provider ${provider} tidak didukung.`)
+      throw new Error(`Provider ${provider} is not supported.`)
     }
     const redirectTo =
       (typeof window !== 'undefined' ? window.location.origin : '') + '/auth/callback'
@@ -67,7 +67,7 @@ const socialLogin = async (provider, { onError, onSuccess, onLoading }) => {
       },
     })
     if (error) throw error
-    onSuccess?.(`Mengarahkan ke halaman autentikasi ${provider}...`)
+    onSuccess?.(`Redirecting to ${provider} authentication...`)
   } catch (e) {
     onError?.(e?.message || String(e))
   } finally {
@@ -105,44 +105,44 @@ const Register = () => {
 
   const validateForm = () => {
     if ((formData.fullName || '').trim().length < 2) {
-      setError('Nama Lengkap minimal 2 karakter')
+      setError('Full name must be at least 2 characters long')
       return false
     }
     if (!isValidEmail(formData.email)) {
-      setError('Masukkan alamat email yang valid (contoh: nama@gmail.com atau nama@outlook.com)')
+      setError('Enter a valid email address (for example: name@gmail.com or name@outlook.com)')
       return false
     }
     if (!isValidPhone(formData.phone)) {
-      setError('Format nomor telepon tidak valid')
+      setError('Phone number format is invalid')
       return false
     }
     if ((formData.username || '').trim().length < 3) {
-      setError('Username minimal 3 karakter')
+      setError('Username must be at least 3 characters long')
       return false
     }
     if (!(formData.displayName || '').trim()) {
-      setError('Nama tampilan (Display Name) tidak boleh kosong')
+      setError('Display name cannot be empty')
       return false
     }
     if (!formData.birthDate) {
-      setError('Mohon isi Tanggal Lahir Anda')
+      setError('Please enter your date of birth')
       return false
     }
     const age = calcAge(formData.birthDate)
     if (age < 13) {
-      setError('Usia minimal 13 tahun untuk mendaftar di Novarix.')
+      setError('You must be at least 13 years old to register on Novarix.')
       return false
     }
     if (formData.password.length < 6) {
-      setError('Password minimal 6 karakter')
+      setError('Password must be at least 6 characters long')
       return false
     }
     if (formData.password !== formData.confirmPassword) {
-      setError('Password dan konfirmasi password tidak cocok')
+      setError('Password and confirmation password do not match')
       return false
     }
     if (!termsAccepted) {
-      setError('Anda harus menyetujui Syarat & Ketentuan untuk mendaftar')
+      setError('You must agree to the Terms & Conditions to continue')
       return false
     }
     return true
@@ -166,12 +166,12 @@ const Register = () => {
         termsAccepted: true,
       }
       await register(payload)
-      setSuccess('Pendaftaran berhasil! Mengarahkan ke halaman login...')
+      setSuccess('Registration successful! Redirecting to the login page...')
       setFormData({ fullName: '', email: '', phone: '', username: '', displayName: '', birthDate: '', password: '', confirmPassword: '' })
       setTermsAccepted(false)
       setTimeout(() => navigate('/login'), 2500)
     } catch (err) {
-      setError(err?.response?.data?.message || err?.message || 'Pendaftaran gagal. Coba lagi nanti ya!')
+      setError(err?.response?.data?.message || err?.message || 'Registration failed. Please try again later.')
     } finally {
       setLoading(false)
     }
@@ -198,11 +198,11 @@ const Register = () => {
                 </div>
               </div>
               <h1 className="text-2xl font-bold nova-gradient-text nova-animate-gradient tracking-tight inline-flex items-center gap-2">
-                <span>Buat Akun Novarix</span>
+                <span>Create your Novarix account</span>
                 <Sparkles className="w-5 h-5 nova-gradient-text"/>
               </h1>
               <p className="mt-1.5 text-sm text-neutral-400">
-                Bergabung dengan komunitas kami dan mulai berkreasi!
+                Join our community and start creating!
               </p>
             </div>
 
@@ -224,15 +224,15 @@ const Register = () => {
             <form onSubmit={handleSubmit} className="space-y-3">
 
               <Field
-                label="Nama Lengkap"
+                label="Full name"
                 Icon={IdCard}
-                error={formData.fullName && formData.fullName.trim().length < 2 ? 'Minimal 2 karakter' : ''}
+                error={formData.fullName && formData.fullName.trim().length < 2 ? 'Minimum 2 characters' : ''}
               >
                 <input
                   type="text"
                   name="fullName"
                   autoComplete="name"
-                  placeholder="Nama lengkap sesuai KTP / akun sosial"
+                  placeholder="Your full name"
                   value={formData.fullName}
                   onChange={handleChange}
                   required
@@ -243,14 +243,14 @@ const Register = () => {
               <Field
                 label="Email"
                 Icon={Mail}
-                error={formData.email && !isValidEmail(formData.email) ? 'Format email tidak valid' : ''}
+                error={formData.email && !isValidEmail(formData.email) ? 'Email format is invalid' : ''}
               >
                 <input
                   type="email"
                   name="email"
                   inputMode="email"
                   autoComplete="email"
-                  placeholder="nama@gmail.com / nama@outlook.com"
+                  placeholder="name@gmail.com / name@outlook.com"
                   value={formData.email}
                   onChange={handleChange}
                   required
@@ -259,9 +259,9 @@ const Register = () => {
               </Field>
 
               <Field
-                label="Nomor Telepon (opsional)"
+                label="Phone number (optional)"
                 Icon={Phone}
-                error={formData.phone && !isValidPhone(formData.phone) ? 'Format telepon tidak valid' : ''}
+                error={formData.phone && !isValidPhone(formData.phone) ? 'Phone format is invalid' : ''}
               >
                 <input
                   type="tel"
@@ -278,10 +278,10 @@ const Register = () => {
               <Field
                 label={
                   <span className="inline-flex items-center gap-2">
-                    <span>Tanggal Lahir</span>
+                    <span>Date of birth</span>
                     {formData.birthDate && calcAge(formData.birthDate) > 0 ? (
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                        {calcAge(formData.birthDate)} tahun
+                        {calcAge(formData.birthDate)} years
                       </span>
                     ) : null}
                   </span>
@@ -289,7 +289,7 @@ const Register = () => {
                 Icon={Calendar}
                 error={
                   formData.birthDate
-                    ? (calcAge(formData.birthDate) < 13 ? 'Minimal usia 13 tahun' : '')
+                    ? (calcAge(formData.birthDate) < 13 ? 'Minimum age is 13 years' : '')
                     : ''
                 }
               >
@@ -308,7 +308,7 @@ const Register = () => {
                 <Field
                   label="Username"
                   Icon={User}
-                  error={formData.username && formData.username.trim().length < 3 ? 'Minimal 3 karakter' : ''}
+                  error={formData.username && formData.username.trim().length < 3 ? 'Minimum 3 characters' : ''}
                 >
                   <input
                     type="text"
@@ -323,14 +323,14 @@ const Register = () => {
                 </Field>
 
                 <Field
-                  label="Display Name (Nama Tampilan)"
+                  label="Display name"
                   Icon={Sparkles}
                 >
                   <input
                     type="text"
                     name="displayName"
                     autoComplete="nickname"
-                    placeholder="Nama yang ditampilkan di profil"
+                    placeholder="Name shown on your profile"
                     value={formData.displayName}
                     onChange={handleChange}
                     required
@@ -345,20 +345,20 @@ const Register = () => {
                 right={
                   <button
                     type="button"
-                    aria-label={showPwd ? 'Sembunyikan password' : 'Tampilkan password'}
+                    aria-label={showPwd ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPwd((s) => !s)}
                     className="text-neutral-500 hover:text-white transition p-1 -m-1"
                   >
                     {showPwd ? <EyeOff className="w-[18px] h-[18px]"/> : <Eye className="w-[18px] h-[18px]"/>}
                   </button>
                 }
-                error={formData.password && formData.password.length < 6 ? 'Minimal 6 karakter' : ''}
+                error={formData.password && formData.password.length < 6 ? 'Minimum 6 characters' : ''}
               >
                 <input
                   type={showPwd ? 'text' : 'password'}
                   name="password"
                   autoComplete="new-password"
-                  placeholder="Buat password (min. 6 karakter)"
+                  placeholder="Create a password (min. 6 characters)"
                   value={formData.password}
                   onChange={handleChange}
                   required
@@ -367,25 +367,25 @@ const Register = () => {
               </Field>
 
               <Field
-                label="Konfirmasi Password"
+                label="Confirm password"
                 Icon={Lock}
                 right={
                   <button
                     type="button"
-                    aria-label={showConfirmPwd ? 'Sembunyikan konfirmasi password' : 'Tampilkan konfirmasi password'}
+                    aria-label={showConfirmPwd ? 'Hide confirm password' : 'Show confirm password'}
                     onClick={() => setShowConfirmPwd((s) => !s)}
                     className="text-neutral-500 hover:text-white transition p-1 -m-1"
                   >
                     {showConfirmPwd ? <EyeOff className="w-[18px] h-[18px]"/> : <Eye className="w-[18px] h-[18px]"/>}
                   </button>
                 }
-                error={formData.confirmPassword && formData.password !== formData.confirmPassword ? 'Password tidak cocok' : ''}
+                error={formData.confirmPassword && formData.password !== formData.confirmPassword ? 'Passwords do not match' : ''}
               >
                 <input
                   type={showConfirmPwd ? 'text' : 'password'}
                   name="confirmPassword"
                   autoComplete="new-password"
-                  placeholder="Ketik ulang password"
+                  placeholder="Re-enter your password"
                   value={formData.confirmPassword}
                   onChange={handleChange}
                   required
@@ -398,7 +398,7 @@ const Register = () => {
                 <CheckboxItem
                   checked={termsAccepted}
                   onChange={(v) => { setTermsAccepted(v); if (error) setError('') }}
-                  label={<>Saya menyetujui <span className="text-cyan-400 underline underline-offset-2">Syarat & Ketentuan</span> dan <span className="text-cyan-400 underline underline-offset-2">Kebijakan Privasi</span>. Saya juga mengonfirmasi usia saya minimal 13 tahun sesuai Tanggal Lahir yang diisi.</>}
+                  label={<>I agree to the <span className="text-cyan-400 underline underline-offset-2">Terms & Conditions</span> and <span className="text-cyan-400 underline underline-offset-2">Privacy Policy</span>. I also confirm that I am at least 13 years old, as stated in the date of birth provided.</>}
                 />
               </div>
 
@@ -417,7 +417,7 @@ const Register = () => {
                 {loading ? (
                   <span className="inline-flex items-center gap-2">
                     <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"/>
-                    <span>Membuat akun...</span>
+                    <span>Creating account...</span>
                   </span>
                 ) : (
                   <>
@@ -432,7 +432,7 @@ const Register = () => {
             <div className="mt-6">
               <div className="flex items-center gap-3 text-[11px] font-bold text-neutral-600 uppercase tracking-wider">
                 <div className="flex-1 h-px bg-gradient-to-r from-transparent via-neutral-800 to-neutral-800"/>
-                <span>Atau daftar dengan</span>
+                <span>Or sign up with</span>
                 <div className="flex-1 h-px bg-gradient-to-l from-transparent via-neutral-800 to-neutral-800"/>
               </div>
 
@@ -464,12 +464,12 @@ const Register = () => {
 
             {/* Navigasi ke Login */}
             <div className="mt-6 text-center text-sm text-neutral-400">
-              Sudah punya akun?{' '}
+              Already have an account?{' '}
               <Link
                 to="/login"
                 className="font-bold nova-gradient-text nova-gradient-text-hover transition underline-offset-4 hover:underline"
               >
-                Log In di sini
+                Log in here
               </Link>
             </div>
           </div>

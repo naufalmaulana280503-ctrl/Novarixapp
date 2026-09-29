@@ -11,7 +11,7 @@ import { getPostMediaItems } from '../utils/media'
 import {
   Heart, MessageCircle, Share2, MoreHorizontal, Trash2,
   Send, Clock, Lock, Users, Globe2, Bookmark, Repeat2,
-  Pencil, X, CornerDownLeft,
+  Pencil, X, CornerDownLeft, Check, Slash,
 } from 'lucide-react'
 
 /* ============================= HELPERS ============================= */
@@ -80,7 +80,7 @@ const getPrivacyInfo = (p) => {
 
 /* ============================= COMPONENT ============================= */
 
-const PostCard = ({ post, onDelete }) => {
+const PostCard = ({ post, onDelete, onInterested, onDisinterested }) => {
   const { currentUser } = useAuth()
   const { addToast } = useToast()
 
@@ -107,6 +107,7 @@ const PostCard = ({ post, onDelete }) => {
   const [saved, setSaved] = useState(false)
   const [following, setFollowing] = useState(Boolean(post.isFollowing))
   const [followLoading, setFollowLoading] = useState(false)
+  const [curationState, setCurationState] = useState(null)
 
   const [reposted, setReposted] = useState(Boolean(post.isReposted || false))
   const [repostsCount, setRepostsCount] = useState(Number(post.repostsCount) || 0)
@@ -667,6 +668,40 @@ const PostCard = ({ post, onDelete }) => {
         >
           <Bookmark className="sm:hidden" width={22} height={22} size={22} fill={saved ? 'currentColor' : 'none'} strokeWidth={2} />
           <Bookmark className="hidden sm:inline-block" width={26} height={26} size={26} fill={saved ? 'currentColor' : 'none'} strokeWidth={2} />
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 px-3 pb-3 sm:px-4">
+        <button
+          type="button"
+          onClick={() => {
+            setCurationState('interested')
+            onInterested?.(post)
+          }}
+          className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
+            curationState === 'interested'
+              ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300 shadow-lg shadow-emerald-500/10 animate-pulse'
+              : 'border-white/10 bg-white/5 text-white hover:border-emerald-500/50 hover:text-emerald-300'
+          }`}
+        >
+          <Check size={14} />
+        Interested
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setCurationState('not_interested')
+            onDisinterested?.(post)
+          }}
+          className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
+            curationState === 'not_interested'
+              ? 'border-rose-500/60 bg-rose-500/15 text-rose-300 shadow-lg shadow-rose-500/10'
+              : 'border-white/10 bg-white/5 text-white hover:border-rose-500/50 hover:text-rose-300'
+          }`}
+        >
+          <Slash size={14} />
+        Not Interested
         </button>
       </div>
 

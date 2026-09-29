@@ -2,7 +2,7 @@ export const formatNumber = (num) => {
   if (num == null || num === undefined || isNaN(Number(num))) {
     return '0';
   }
-  return Number(num).toLocaleString('id-ID');
+  return Number(num).toLocaleString('en-US');
 };
 
 export const formatCompactNumber = (num) => {
@@ -19,7 +19,7 @@ export const formatCompactNumber = (num) => {
   if (n >= 1000) {
     return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'Rb';
   }
-  return n.toLocaleString('id-ID');
+  return n.toLocaleString('en-US');
 };
 
 export const getVerifiedBadgeIcon = (badge) => {

@@ -52,8 +52,8 @@ const Search = () => {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari akun, tag, atau konten..."
-            aria-label="Cari"
+            placeholder="Search people, tags, or posts..."
+            aria-label="Search"
             style={S.input}
           />
           {query && (
@@ -86,14 +86,14 @@ const Search = () => {
           )}
           {!loading && results.length === 0 && (
             <div style={{ padding: '60px 20px', textAlign: 'center' }}>
-              <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>Tidak ada hasil untuk &quot;{query}&quot;</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>No results for &quot;{query}&quot;</p>
             </div>
           )}
         </div>
       ) : (
         <div style={{ padding: 16 }}>
           <div style={{ padding: '60px 20px', textAlign: 'center' }}>
-            <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>Cari username atau nama untuk menemukan teman.</p>
+            <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>Search for a username or name to discover people.</p>
           </div>
         </div>
       )}
@@ -102,15 +102,15 @@ const Search = () => {
 }
 
 const S = {
-  page: { minHeight: '100vh', background: 'var(--bg-primary)', paddingBottom: 80 },
+  page: { minHeight: '100vh', background: 'radial-gradient(circle at top, rgba(14, 165, 233, 0.12), transparent 35%), var(--bg-primary)', paddingBottom: 80 },
   header: { padding: '20px 16px 0' },
   heading: { fontSize: 24, fontWeight: 800, margin: 0, color: 'var(--text-primary)' },
-  searchWrap: { padding: '16px 16px 0', position: 'sticky', top: 0, zIndex: 20, background: 'var(--bg-primary)' },
-  form: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 12, background: 'var(--bg-secondary)', border: '1px solid var(--border-color)' },
+  searchWrap: { padding: '16px 16px 0', position: 'sticky', top: 0, zIndex: 20, background: 'rgba(8, 15, 24, 0.72)', backdropFilter: 'blur(10px)' },
+  form: { display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 16, background: 'rgba(15, 23, 42, 0.75)', border: '1px solid rgba(148, 163, 184, 0.16)', boxShadow: '0 8px 25px rgba(15, 23, 42, 0.24)' },
   input: { flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', color: 'var(--text-primary)', fontSize: 15 },
   clearBtn: { background: 'var(--bg-tertiary)', border: 'none', borderRadius: '50%', width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--text-secondary)', flexShrink: 0 },
   spinner: { width: 32, height: 32, border: '3px solid var(--bg-tertiary)', borderTopColor: '#0891b2', borderRadius: '50%', animation: 'spin 1s linear infinite' },
-  resultItem: { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 8px', borderRadius: 12, textDecoration: 'none', color: 'inherit' },
+  resultItem: { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 8px', borderRadius: 12, textDecoration: 'none', color: 'inherit', transition: 'background 0.2s ease' },
   avatar: { width: 44, height: 44, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, background: 'var(--bg-tertiary)' },
   avatarPH: { width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' },
 }
