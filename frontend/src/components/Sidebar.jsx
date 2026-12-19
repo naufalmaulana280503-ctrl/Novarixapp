@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import SaturnLogo from '../components/SaturnLogo'
-import { Home, Tv, Upload, Camera, MessageCircle, Users, Phone, Megaphone, UserRound, Shield, Clock3, ShieldQuestion, Bot, LogOut, ArrowLeft, ArrowRight } from 'lucide-react'
+import { Home, Tv, Upload, Camera, Users, Phone, Megaphone, UserRound, Shield, Clock3, ShieldQuestion, Bot, LogOut, ArrowLeft, ArrowRight } from 'lucide-react'
 
 const Sidebar = () => {
   const [collapsed, setCollapsed] = useState(false)
@@ -21,8 +21,7 @@ const Sidebar = () => {
     { path: '/feed', label: 'Feed', Icon: Tv },
     { path: '/upload', label: 'Upload', Icon: Upload },
     { path: '/camera', label: 'Camera', Icon: Camera },
-    { path: '/chat', label: 'Chat', Icon: MessageCircle },
-    { path: '/groups', label: 'Groups', Icon: Users },
+    { path: '/rooms', label: 'Rooms', Icon: Users },
     { path: '/calls', label: 'Calls', Icon: Phone },
     { path: '/ai-chat', label: 'AI Companion', Icon: Bot },
     { path: '/time-capsule', label: 'Time Capsule', Icon: Clock3 },

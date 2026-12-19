@@ -6,10 +6,10 @@ import EffectsLibrary from '../components/EffectsLibrary'
 import DonationAlertOverlay from '../components/DonationAlertOverlay'
 import MicrophonePanel from '../components/MicrophonePanel'
 import LiveChatPanel from '../components/LiveChatPanel'
-import signaling from '../services/signalingClient'
+import { liveKitApi } from '../services/api'
+import { startLiveKitBroadcast, RoomEvent } from '../services/livekit'
 import { mixSourcesToCanvasStream } from '../utils/streamUtils'
 import { detectMediaDevices, getSourceModes, safeGetUserMedia } from '../utils/deviceUtils'
-import { supabase } from '../services/supabase'
 
 /* Lucide */
 import {
@@ -50,6 +50,8 @@ const pickVideoMime = () => {
 const LiveStudio = ({ streamId, user }) => {
   const [isLive, setIsLive] = useState(false)
   const [liveState, setLiveState] = useState('idle')
+  const [streamTitle, setStreamTitle] = useState('')
+  const [streamCategory, setStreamCategory] = useState('General')
   const [showSettings, setShowSettings] = useState(false)
   const [sourceMode, setSourceMode] = useState('front')
   const [selectedEffect, setSelectedEffect] = useState('none')
@@ -73,9 +75,9 @@ const LiveStudio = ({ streamId, user }) => {
   const recordedChunksRef = useRef([])
   const recSizeBytesRef = useRef(0)
 
-  const pcRef = useRef(null)
   const startTsRef = useRef(null)
-  const healthIntervalRef = useRef(null)
+  const liveRoomRef = useRef(null)
+  const activeStreamRef = useRef(null)
   const localStreamsRef = useRef([])
   const audioTrackRef = useRef(null)
   const audioDestinationStreamRef = useRef(null)
@@ -143,62 +145,6 @@ const LiveStudio = ({ streamId, user }) => {
     }, 1000)
     return () => clearInterval(interval)
   }, [isLive, isPaused])
-
-  useEffect(() => {
-    let chan = null
-    let mounted = true
-    if (!isLive) {
-      setViewerCount(0)
-      return undefined
-    }
-    const changeViewersRpc = async (delta) => {
-      if (!supabase) return
-      try {
-        const { data, error } = await supabase.rpc('change_viewers', { stream_id: streamId, delta })
-        if (error) throw error
-        let newCount = null
-        if (Array.isArray(data) && data.length > 0) {
-          const first = data[0]
-          newCount = typeof first === 'object' ? Object.values(first)[0] : first
-        } else if (typeof data === 'number') {
-          newCount = data
-        } else if (data && typeof data === 'object') {
-          newCount = Object.values(data)[0]
-        }
-        if (newCount != null) setViewerCount(Number(newCount))
-      } catch (e) {
-        console.warn('changeViewersRpc failed', e)
-      }
-    }
-    ;(async () => {
-      await changeViewersRpc(1)
-      if (supabase) {
-        try {
-          await supabase.from('live_stats').upsert({ stream_id: streamId, viewers: 0 })
-        } catch (e) { /* ignore */ }
-        try {
-          chan = supabase.channel(`live_stats_${streamId}`)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'live_stats', filter: `stream_id=eq.${streamId}` }, (payload) => {
-              const row = payload.new || payload.old
-              if (!row) return
-              if (mounted) setViewerCount(row.viewers || 0)
-            })
-            .subscribe()
-        } catch (e) {
-          console.warn('subscribe live_stats failed', e)
-        }
-      }
-    })()
-    const sim = setInterval(() => {
-      if (!chan) setViewerCount((prev) => prev + (Math.random() > 0.62 ? 1 : 0))
-    }, 15000)
-    return () => {
-      mounted = false
-      try { changeViewersRpc(-1) } catch (e) {}
-      try { if (chan) supabase.removeChannel(chan) } catch (e) {}
-      clearInterval(sim)
-    }
-  }, [isLive, streamId])
 
   /* ===== Izin Kamera + Mic ===== */
   const requestCameraMicAccess = async () => {
@@ -425,11 +371,6 @@ const LiveStudio = ({ streamId, user }) => {
         if (mixedVideoStreamRef.current) {
           mixedVideoStreamRef.current.getVideoTracks().forEach((t) => { try { t.enabled = !next } catch {} })
         }
-        if (pcRef.current) {
-          pcRef.current.getSenders().forEach((s) => {
-            if (s.track && s.track.kind === 'video') { try { s.track.enabled = !next } catch {} }
-          })
-        }
         const preview = document.getElementById('live-preview')
         if (preview) {
           if (next) {
@@ -456,22 +397,7 @@ const LiveStudio = ({ streamId, user }) => {
     })
   }
 
-  const handleFollow = async (followed) => {
-    try {
-      if (!supabase || !user?.id) {
-        setViewerCount((prev) => prev + (followed ? 1 : 0))
-        return
-      }
-      if (followed) {
-        await supabase.from('user_follows').insert({ follower_id: user.id, following_stream: streamId, created_at: new Date().toISOString() })
-      } else {
-        await supabase.from('user_follows').delete().eq('follower_id', user.id).eq('following_stream', streamId)
-      }
-      setViewerCount((prev) => prev + (followed ? 1 : 0))
-    } catch (err) {
-      console.warn('follow action failed', err)
-    }
-  }
+  const handleFollow = () => {}
 
   async function previewSources(mode) {
     try {
@@ -519,10 +445,7 @@ const LiveStudio = ({ streamId, user }) => {
       setErrorMessage('')
       setLiveState('connecting')
       setIsPaused(false)
-      startTsRef.current = Date.now()
       setStats((prev) => ({ ...prev, durationSeconds: 0 }))
-      setIsLive(true)
-      setLiveState('live')
 
       const videoEls = await startLocalSources(sourceMode)
       if (!videoEls || videoEls.length === 0) throw new Error('No valid video source was detected for this device.')
@@ -553,32 +476,37 @@ const LiveStudio = ({ streamId, user }) => {
       }
       finalStreamRef.current = finalStream
 
+      const { room, stream } = await startLiveKitBroadcast({
+        title: streamTitle || 'Live from Novarix',
+        category: streamCategory || 'General',
+      })
+      liveRoomRef.current = room
+      activeStreamRef.current = stream
+      const updateViewerCount = () => setViewerCount(room.remoteParticipants.size)
+      room.on(RoomEvent.ParticipantConnected, updateViewerCount)
+      room.on(RoomEvent.ParticipantDisconnected, updateViewerCount)
+      await Promise.all(finalStream.getTracks().map((track) => room.localParticipant.publishTrack(track)))
+      updateViewerCount()
+
       // Mulai rekaman Replay jika dicentang
       if (saveReplay) startRecording(finalStream)
 
-      const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] })
-      pcRef.current = pc
-      pc.ontrack = () => {}
-      healthIntervalRef.current = setInterval(() => collectStats(pc), 1000)
-      finalStream.getTracks().forEach((track) => pc.addTrack(track, finalStream))
-      if (isPaused) {
-        try { finalStream.getVideoTracks().forEach((t) => { t.enabled = false }) } catch (e) {}
-      }
-      pc.onicecandidate = (event) => {
-        if (event.candidate) signaling.emit('ice-candidate', { streamId, candidate: event.candidate })
-      }
-      const offer = await pc.createOffer()
-      await pc.setLocalDescription(offer)
-      const answer = await new Promise((resolve, reject) => {
-        signaling.emit('live:offer', { streamId, sdp: offer.sdp, type: offer.type }, (response) => {
-          if (response?.error) return reject(new Error(response.error))
-          resolve(response)
-        })
-      })
-      await pc.setRemoteDescription({ type: answer.type || 'answer', sdp: answer.sdp })
+      startTsRef.current = Date.now()
+      setIsLive(true)
+      setLiveState('live')
     } catch (error) {
-      console.error('startBroadcast error:', error)
-      setErrorMessage(error.message || 'Unable to start live stream. Please check permissions and device availability.')
+      console.error('startBroadcast failed:', error?.response?.data?.code || error?.name || 'unknown')
+      const responseMessage = error?.response?.data?.message
+      setErrorMessage(responseMessage || error.message || 'Unable to start live stream. Please check permissions and device availability.')
+      try { liveRoomRef.current?.disconnect() } catch {}
+      if (activeStreamRef.current?.room) {
+        try { await liveKitApi.end(activeStreamRef.current.room) } catch {}
+      }
+      liveRoomRef.current = null
+      activeStreamRef.current = null
+      try { stopLocalSources() } catch {}
+      try { finalStreamRef.current?.getTracks().forEach((track) => track.stop()) } catch {}
+      try { if (audioDestinationStreamRef.current) audioDestinationStreamRef.current.getTracks().forEach((track) => track.stop()) } catch {}
       setLiveState('ended')
       setIsLive(false)
     }
@@ -588,11 +516,16 @@ const LiveStudio = ({ streamId, user }) => {
     // Hentikan rekaman dulu agar metadata capture akurat
     try { stopRecording() } catch {}
     try {
-      if (pcRef.current) {
-        try { pcRef.current.getSenders().forEach((sender) => sender.track?.stop?.()) } catch (e) { console.warn(e) }
-        pcRef.current.close(); pcRef.current = null
+      const room = liveRoomRef.current
+      const stream = activeStreamRef.current
+      liveRoomRef.current = null
+      activeStreamRef.current = null
+      try { if (room) room.disconnect() } catch {}
+      if (stream?.room) {
+        try { await liveKitApi.end(stream.room) } catch (error) {
+          console.warn('LiveKit room close request failed:', error?.response?.data?.code || error?.name || 'unknown')
+        }
       }
-      if (healthIntervalRef.current) { clearInterval(healthIntervalRef.current); healthIntervalRef.current = null }
       stopLocalSources()
       if (audioDestinationStreamRef.current) {
         audioDestinationStreamRef.current.getTracks().forEach((track) => track.stop())
@@ -611,32 +544,12 @@ const LiveStudio = ({ streamId, user }) => {
       previewActiveRef.current = false
       startTsRef.current = null
       finalStreamRef.current = null
+      setViewerCount(0)
       setIsPaused(false); setIsLive(false); setLiveState('ended'); setStats(DEFAULT_STATS)
       setRecordedSizeMB(0)
     } catch (error) {
       console.warn('stopBroadcast error:', error)
     }
-  }
-
-  const collectStats = async (pc) => {
-    if (!pc) return
-    try {
-      const reports = await pc.getStats()
-      let bitrate = 0, droppedFrames = 0, rtt = 0
-      reports.forEach((report) => {
-        if (report.type === 'outbound-rtp' && report.mediaType === 'video') {
-          bitrate = report.bytesSent ? report.bytesSent * 8 : bitrate
-          if (typeof report.framesDropped === 'number') droppedFrames = report.framesDropped
-        }
-        if (report.type === 'candidate-pair' && report.nominated && typeof report.currentRoundTripTime === 'number') {
-          rtt = report.currentRoundTripTime * 1000
-        }
-      })
-      const durationSeconds = startTsRef.current ? Math.floor((Date.now() - startTsRef.current) / 1000) : 0
-      const qualityScore = bitrate > 3500000 ? 'Excellent' : bitrate > 1500000 ? 'Good' : bitrate > 700000 ? 'Fair' : 'Weak'
-      setStats({ bitrate, droppedFrames, rtt, durationSeconds })
-      setNetworkQuality(qualityScore)
-    } catch (error) { console.warn('collectStats error:', error) }
   }
 
   const formatRecordTime = (sec) => {
@@ -725,7 +638,7 @@ const LiveStudio = ({ streamId, user }) => {
             </div>
             <div>
               <h1 className="text-xl font-black tracking-tight">Novarix Live Studio</h1>
-              <p className="text-xs text-neutral-400">Stream ID: {streamId || 'preview-mode'}</p>
+              <p className="text-xs text-neutral-400">Stream ID: {activeStreamRef.current?.id || 'not started'}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -780,7 +693,7 @@ const LiveStudio = ({ streamId, user }) => {
                 </div>
               )}
 
-              <DonationAlertOverlay streamId={streamId} />
+              <DonationAlertOverlay streamId={activeStreamRef.current?.id || streamId} />
             </div>
 
             {/* ===== Source Chips (BELOW preview, not inside) ===== */}
@@ -805,6 +718,30 @@ const LiveStudio = ({ streamId, user }) => {
             </div>
 
             {/* ===== Action Buttons ===== */}
+            {!isLive && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label className="min-w-0">
+                  <span className="sr-only">Live title</span>
+                  <input
+                    value={streamTitle}
+                    onChange={(event) => setStreamTitle(event.target.value.slice(0, 120))}
+                    maxLength={120}
+                    placeholder="Judul live"
+                    className="w-full min-h-11 rounded-xl bg-neutral-900 border border-neutral-800 px-3 text-sm text-white placeholder:text-neutral-500"
+                  />
+                </label>
+                <label className="min-w-0">
+                  <span className="sr-only">Live category</span>
+                  <input
+                    value={streamCategory}
+                    onChange={(event) => setStreamCategory(event.target.value.slice(0, 50))}
+                    maxLength={50}
+                    placeholder="Kategori (opsional)"
+                    className="w-full min-h-11 rounded-xl bg-neutral-900 border border-neutral-800 px-3 text-sm text-white placeholder:text-neutral-500"
+                  />
+                </label>
+              </div>
+            )}
             <div className="flex items-center gap-2 flex-wrap">
               {!isLive ? (
                 <button onClick={requestCameraMicAccess} className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 text-sm font-bold px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-black transition shadow">
@@ -858,7 +795,7 @@ const LiveStudio = ({ streamId, user }) => {
                 <span className="text-xs font-bold text-emerald-400">{isLive ? 'Online' : 'Offline'}</span>
               </div>
             </div>
-            <LiveChatPanel viewerCount={viewerCount} streamId={streamId} currentUser={user} />
+            <LiveChatPanel viewerCount={viewerCount} streamId={activeStreamRef.current?.id || streamId} currentUser={user} />
           </aside>
         </div>
       </div>

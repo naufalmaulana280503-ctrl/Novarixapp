@@ -170,6 +170,8 @@ CREATE TABLE IF NOT EXISTS groups (
   avatar_url TEXT,
   owner_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   is_private BOOLEAN DEFAULT FALSE,
+  room_type TEXT NOT NULL DEFAULT 'general' CHECK (room_type IN ('general', 'music', 'idol')),
+  password_hash TEXT,
   invite_code TEXT UNIQUE,
   max_members INTEGER DEFAULT 35000000,
   created_at TIMESTAMPTZ DEFAULT NOW(),

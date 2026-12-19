@@ -858,16 +858,16 @@ const Chat = () => {
             <div className="flex items-center gap-2">
               <MessageCircle className="w-5 h-5 nova-gradient-text" />
               <h1 className="font-bold tracking-tight text-lg nova-gradient-text nova-animate-gradient">
-                {chatTab === 'dms' ? 'Pesan Pribadi' : chatTab === 'groups' ? 'Grup' : 'Panggilan'}
+                {chatTab === 'dms' ? 'Pesan Pribadi' : chatTab === 'groups' ? 'Rooms' : 'Panggilan'}
               </h1>
             </div>
             <button
               onClick={() => {
                 if (chatTab === 'dms') setShowNewChat(true)
-                else if (chatTab === 'groups') navigate('/groups')
+                else if (chatTab === 'groups') navigate('/rooms')
                 else navigate('/calls')
               }}
-              title={chatTab === 'dms' ? 'Chat baru' : chatTab === 'groups' ? 'Grup baru' : 'Riwayat panggilan'}
+              title={chatTab === 'dms' ? 'Chat baru' : chatTab === 'groups' ? 'Create a room' : 'Riwayat panggilan'}
               className="w-9 h-9 rounded-xl nova-gradient-bg nova-animate-gradient flex items-center justify-center hover:brightness-110 transition shadow"
             >
               <Plus className="w-4 h-4 text-white" />
@@ -901,7 +901,7 @@ const Chat = () => {
               }`}
             >
               <Users className="w-3.5 h-3.5" />
-              <span>Grup</span>
+              <span>Rooms</span>
             </button>
             <button
               type="button"
@@ -951,14 +951,14 @@ const Chat = () => {
                   <div className="w-16 h-16 mx-auto rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center mb-4">
                     <Users className="w-8 h-8 text-sky-400" />
                   </div>
-                  <p className="text-neutral-300 font-semibold mb-1">Grup Chat</p>
-                  <p className="mb-5">{groupsQuery ? 'Tidak ada grup ditemukan' : 'Belum ada grup. Buat grup untuk ngobrol bareng temen-temen!'}</p>
+                  <p className="text-neutral-300 font-semibold mb-1">Rooms</p>
+                  <p className="mb-5">{groupsQuery ? 'No rooms found' : 'No rooms yet. Create a room or browse public rooms.'}</p>
                   {!groupsQuery && (
                     <button
-                      onClick={() => navigate('/groups')}
+                      onClick={() => navigate('/rooms')}
                       className="inline-flex items-center gap-2 px-4 py-2 rounded-xl nova-gradient-bg nova-animate-gradient text-white text-xs font-semibold"
                     >
-                      <Plus className="w-3.5 h-3.5" /> Buat Grup
+                      <Plus className="w-3.5 h-3.5" /> Create room
                     </button>
                   )}
                 </div>
@@ -967,7 +967,7 @@ const Chat = () => {
                   {filteredGroups.map((g) => (
                     <li key={g.id}>
                       <button
-                        onClick={() => navigate(`/groups/${g.id}`)}
+                        onClick={() => navigate(`/rooms/${g.id}`)}
                         className="w-full text-left flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-white/5 transition border border-transparent"
                       >
                         <div className="w-11 h-11 rounded-full bg-gradient-to-br from-teal-500 via-emerald-500 to-green-500 flex items-center justify-center text-white font-bold text-sm shrink-0">
@@ -994,7 +994,7 @@ const Chat = () => {
               )}
               {/* FAB for create group */}
               <button
-                onClick={() => navigate('/groups')}
+                onClick={() => navigate('/rooms')}
                 className="absolute bottom-6 right-5 w-12 h-12 rounded-2xl nova-gradient-bg nova-animate-gradient flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all z-10"
                 title="Buat grup baru"
               >

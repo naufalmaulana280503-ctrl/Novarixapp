@@ -1,6 +1,6 @@
 import React from 'react'
 import { NavLink } from 'react-router-dom'
-import { Home, Search, PlusSquare, MessageCircle, UserRound, Bot, RadioTower } from 'lucide-react'
+import { Home, Search, PlusSquare, UsersRound, UserRound, RadioTower } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 
 const items = [
@@ -8,7 +8,7 @@ const items = [
   { to: '/live', key: 'live', Icon: RadioTower },
   { to: '/search', key: 'search', Icon: Search },
   { to: '/create', key: 'create', Icon: PlusSquare },
-  { to: '/chat', key: 'chat', Icon: MessageCircle },
+  { to: '/rooms', key: 'rooms', Icon: UsersRound },
   { to: '/profile', key: 'profile', Icon: UserRound },
 ]
 

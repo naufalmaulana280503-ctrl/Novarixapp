@@ -4,7 +4,7 @@ import { storiesApi } from '../services/api'
 import { API_ORIGIN } from '../services/backendUrl'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { Plus } from 'lucide-react'
+import { Plus, Radio } from 'lucide-react'
 
 const StoriesRow = () => {
   const [stories, setStories] = useState([])
@@ -69,27 +69,38 @@ const StoriesRow = () => {
           </div>
         )}
         {/* Upload Story — your own story with + button */}
-        <div
-          className="stories-item"
-          onClick={() => navigate('/stories/upload')}
-          role="button"
-          tabIndex={0}
-        >
-          <div className="stories-avatar-ring stories-ring-self">
-            <div className="stories-avatar-inner">
-              {currentUser?.avatarUrl ? (
-                <img src={currentUser.avatarUrl.startsWith('/') ? `${API_ORIGIN}${currentUser.avatarUrl}` : currentUser.avatarUrl} alt="Your story" className="stories-avatar-img" />
-              ) : (
-                <div className="stories-avatar-placeholder">
-                  <span>{(currentUser?.displayName || 'U').charAt(0).toUpperCase()}</span>
-                </div>
-              )}
+        <div className="stories-item">
+          <button
+            type="button"
+            className="stories-circle-action"
+            onClick={() => navigate('/stories/upload')}
+            aria-label="Buka kamera dan buat status"
+          >
+            <div className="stories-avatar-ring stories-ring-self">
+              <div className="stories-avatar-inner">
+                {currentUser?.avatarUrl ? (
+                  <img src={currentUser.avatarUrl.startsWith('/') ? `${API_ORIGIN}${currentUser.avatarUrl}` : currentUser.avatarUrl} alt="" className="stories-avatar-img" />
+                ) : (
+                  <div className="stories-avatar-placeholder">
+                    <span>{(currentUser?.displayName || 'U').charAt(0).toUpperCase()}</span>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-          <div className="stories-plus-badge">
-            <Plus size={12} strokeWidth={3} />
-          </div>
-          <span className="stories-name">Cerita Anda</span>
+            <span className="stories-plus-badge">
+              <Plus size={12} strokeWidth={3} />
+            </span>
+            <span className="stories-name">Cerita Anda</span>
+          </button>
+          <button
+            type="button"
+            className="stories-live-badge"
+            onClick={() => navigate('/live/studio')}
+            aria-label="Mulai siaran langsung"
+            title="Mulai siaran langsung"
+          >
+            <Radio size={11} aria-hidden="true" /> Live
+          </button>
         </div>
 
         {/* Other users' stories */}

@@ -7,6 +7,9 @@ const CreateGroupModal = ({ open, onClose, onCreated }) => {
   const { addToast } = useToast()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const [roomType, setRoomType] = useState('general')
+  const [isPrivate, setIsPrivate] = useState(false)
+  const [password, setPassword] = useState('')
   const [admins, setAdmins] = useState([])
   const [avatarFile, setAvatarFile] = useState(null)
   const [avatarPreview, setAvatarPreview] = useState('')
@@ -23,6 +26,9 @@ const CreateGroupModal = ({ open, onClose, onCreated }) => {
   const reset = () => {
     setName('')
     setDescription('')
+    setRoomType('general')
+    setIsPrivate(false)
+    setPassword('')
     setAdmins([])
     setAvatarFile(null)
     setAvatarPreview('')
@@ -53,8 +59,12 @@ const CreateGroupModal = ({ open, onClose, onCreated }) => {
     e.preventDefault()
     setError(null)
     if (!name.trim()) {
-      setError('Group name is required')
-      addToast({ type: 'error', text: 'Group name is required' })
+      setError('Room name is required')
+      addToast({ type: 'error', text: 'Room name is required' })
+      return
+    }
+    if (isPrivate && password && password.length < 8) {
+      setError('Room password must be at least 8 characters')
       return
     }
     setLoading(true)
@@ -66,10 +76,18 @@ const CreateGroupModal = ({ open, onClose, onCreated }) => {
         const upload = await api.post('/chat/upload', form, { headers: { 'Content-Type': 'multipart/form-data' } })
         avatarUrl = upload.data?.url || ''
       }
-      const payload = { name: name.trim(), description: description.trim(), avatarUrl, admins: admins.map(a => a.id) }
+      const payload = {
+        name: name.trim(),
+        description: description.trim(),
+        avatarUrl,
+        admins: admins.map(a => a.id),
+        roomType,
+        isPrivate,
+        password: isPrivate && password ? password : undefined,
+      }
       const res = await api.post('/groups', payload)
       const created = res.data.group || res.data
-      addToast({ type: 'success', text: 'Group created successfully!' })
+      addToast({ type: 'success', text: 'Room created successfully!' })
       onCreated && onCreated(created)
       onClose()
     } catch (err) {
@@ -95,7 +113,7 @@ const CreateGroupModal = ({ open, onClose, onCreated }) => {
             <button onClick={onClose} className="w-10 h-10 rounded-full hover:bg-white/5 flex items-center justify-center text-[#aebac1]">
               <X className="w-5 h-5" />
             </button>
-            <h3 className="font-bold text-[17px] text-[#e9edef]">New group</h3>
+            <h3 className="font-bold text-[17px] text-[#e9edef]">Create a room</h3>
           </div>
         </div>
 
@@ -119,13 +137,36 @@ const CreateGroupModal = ({ open, onClose, onCreated }) => {
           </div>
 
           <div>
-            <label className="text-[13px] font-semibold text-[#8696a0] mb-1.5 block">Group name</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter a group name..." className="w-full bg-[#202c33] rounded-lg px-4 py-2.5 text-[15px] text-[#e9edef] placeholder:text-[#8696a0] outline-none border border-transparent focus:border-[#00a884] transition-colors" maxLength={50} autoFocus />
+            <label className="text-[13px] font-semibold text-[#8696a0] mb-1.5 block">Room name</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter a room name..." className="w-full bg-[#202c33] rounded-lg px-4 py-2.5 text-[15px] text-[#e9edef] placeholder:text-[#8696a0] outline-none border border-transparent focus:border-[#00a884] transition-colors" maxLength={50} autoFocus />
+          </div>
+
+          <div>
+            <label className="text-[13px] font-semibold text-[#8696a0] mb-1.5 block">Room type</label>
+            <select value={roomType} onChange={(e) => setRoomType(e.target.value)} className="w-full bg-[#202c33] rounded-lg px-4 py-2.5 text-[14px] text-[#e9edef] outline-none border border-transparent focus:border-[#00a884]">
+              <option value="general">Community room</option>
+              <option value="music">Music room · share YouTube links</option>
+              <option value="idol">Idol room · verified creators only</option>
+            </select>
+            {roomType === 'idol' && <p className="text-[11px] text-amber-300 mt-1">Creating an Idol room requires a verified creator account.</p>}
           </div>
 
           <div>
             <label className="text-[13px] font-semibold text-[#8696a0] mb-1.5 block">Description <span className="font-normal opacity-60">(optional)</span></label>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="About this group..." className="w-full bg-[#202c33] rounded-lg px-4 py-2.5 text-[14px] text-[#e9edef] placeholder:text-[#8696a0] outline-none border border-transparent focus:border-[#00a884] transition-colors resize-none" maxLength={200} />
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="About this room..." className="w-full bg-[#202c33] rounded-lg px-4 py-2.5 text-[14px] text-[#e9edef] placeholder:text-[#8696a0] outline-none border border-transparent focus:border-[#00a884] transition-colors resize-none" maxLength={200} />
+          </div>
+
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-[13px] font-semibold text-[#e9edef]">
+              <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} className="accent-emerald-500 w-4 h-4" />
+              Private room
+            </label>
+            {isPrivate && (
+              <div>
+                <label htmlFor="room-password" className="text-[12px] text-[#8696a0] mb-1 block">Optional password (8–128 characters)</label>
+                <input id="room-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" maxLength={128} placeholder="Leave blank for invite-only access" className="w-full bg-[#202c33] rounded-lg px-4 py-2.5 text-[14px] text-[#e9edef] outline-none border border-transparent focus:border-[#00a884]" />
+              </div>
+            )}
           </div>
 
           <div>
@@ -173,7 +214,7 @@ const CreateGroupModal = ({ open, onClose, onCreated }) => {
           <div className="flex items-center justify-end gap-2 pt-2">
             <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-lg text-[14px] font-semibold text-[#00a884] hover:bg-[#00a884]/10 transition-colors">Cancel</button>
             <button type="submit" disabled={loading || !name.trim()} className="px-5 py-2.5 rounded-lg bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] text-[14px] font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center gap-2">
-              {loading ? (<><div className="w-4 h-4 rounded-full border-2 border-[#111b21]/30 border-t-[#111b21] animate-spin" /> Creating...</>) : (<><Check className="w-4 h-4" /> Create group</>)}
+              {loading ? (<><div className="w-4 h-4 rounded-full border-2 border-[#111b21]/30 border-t-[#111b21] animate-spin" /> Creating...</>) : (<><Check className="w-4 h-4" /> Create room</>)}
             </button>
           </div>
         </form>

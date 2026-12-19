@@ -22,6 +22,7 @@ const Profile = ({ username: propUsername }) => {
   // Profile data
   const [profileData, setProfileData] = useState(null)
   const [userPosts, setUserPosts] = useState([])
+  const [postsTab, setPostsTab] = useState('public')
   const [postsLoading, setPostsLoading] = useState(false)
   const [profileLoading, setProfileLoading] = useState(true)
   const [isFollowing, setIsFollowing] = useState(false)
@@ -40,6 +41,10 @@ const Profile = ({ username: propUsername }) => {
   const postsCount = (rawPostsCount > 0 ? rawPostsCount : (displayUser?.postsCount ?? displayUser?.formattedPosts ?? 0))
   const followersCount = displayUser?.followersCount ?? displayUser?.formattedFollowers ?? 0
   const followingCount = displayUser?.followingCount ?? displayUser?.formattedFollowing ?? 0
+  const privatePosts = userPosts.filter((post) => post.privacy === 'private')
+  const visiblePosts = isOwnProfile && postsTab === 'private'
+    ? privatePosts
+    : userPosts.filter((post) => post.privacy !== 'private')
 
   // Keep profileData.postsCount in sync with actual fetched posts
   useEffect(() => {
@@ -236,21 +241,45 @@ const Profile = ({ username: propUsername }) => {
 
         {/* Posts grid */}
         <div style={styles.postsSection}>
+          {isOwnProfile && (
+            <div role="tablist" aria-label="Profile posts" style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={postsTab === 'public'}
+                onClick={() => setPostsTab('public')}
+                style={{ ...styles.editButton, flex: 'initial', ...(postsTab === 'public' ? styles.activePostsTab : {}) }}
+              >
+                Posts
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={postsTab === 'private'}
+                onClick={() => setPostsTab('private')}
+                style={{ ...styles.editButton, flex: 'initial', ...(postsTab === 'private' ? styles.activePostsTab : {}) }}
+              >
+                Private ({privatePosts.length})
+              </button>
+            </div>
+          )}
           {postsLoading && (
             <div style={{ padding: '40px', textAlign: 'center' }}>
               <div style={{ width: 32, height: 32, border: '3px solid var(--bg-tertiary)', borderTopColor: '#0891b2', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto' }} />
             </div>
           )}
-          {!postsLoading && userPosts.length > 0 && (
+          {!postsLoading && visiblePosts.length > 0 && (
             <div>
-              {userPosts.map((post) => (
+              {visiblePosts.map((post) => (
                 <PostCard key={post.id} post={post} onDelete={(id) => setUserPosts((prev) => prev.filter((p) => p.id !== id))} />
               ))}
             </div>
           )}
-          {!postsLoading && userPosts.length === 0 && (
+          {!postsLoading && visiblePosts.length === 0 && (
             <div style={styles.empty}>
-              <p style={styles.emptyText}>No posts yet</p>
+              <p style={styles.emptyText}>
+                {postsTab === 'private' && isOwnProfile ? 'No private posts yet' : 'No posts yet'}
+              </p>
             </div>
           )}
         </div>
@@ -383,6 +412,11 @@ const styles = {
     border: '1px solid var(--border-color)',
     cursor: 'pointer',
     textAlign: 'center',
+  },
+  activePostsTab: {
+    borderColor: 'rgba(8, 145, 178, 0.55)',
+    color: '#67e8f9',
+    backgroundColor: 'rgba(8, 145, 178, 0.12)',
   },
   requestButton: {
     flex: 1,

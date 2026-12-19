@@ -1,25 +1,39 @@
 const { pool } = require('../models/db');
 const crypto = require('crypto');
+const {
+  validateRoomInput,
+  hashRoomPassword,
+  verifyRoomPassword,
+  canCreateIdolRoom,
+} = require('../utils/roomSecurity');
 
 const createGroup = async (req, res) => {
   try {
-    const { name, description, isPrivate, avatarUrl, admins } = req.body;
+    const { name, description, isPrivate = false, avatarUrl, admins, roomType = 'general', password } = req.body;
     const ownerId = req.userId;
 
-    if (!name) {
-      return res.status(400).json({ message: 'Group name is required' });
+    const validationError = validateRoomInput({ name, roomType, isPrivate, password });
+    if (validationError) {
+      return res.status(400).json({ message: validationError });
+    }
+    if (description != null && (typeof description !== 'string' || description.length > 500)) {
+      return res.status(400).json({ message: 'Room description must be 500 characters or fewer' });
     }
 
-    const [owners] = await pool.query('SELECT id FROM users WHERE id = ?', [ownerId]);
+    const [owners] = await pool.query('SELECT id, role, is_verified FROM users WHERE id = ?', [ownerId]);
     if (!owners.length) {
       return res.status(401).json({ message: 'Akun login tidak tersedia di database Supabase. Silakan daftar atau login ulang.' });
+    }
+    if (roomType === 'idol' && !canCreateIdolRoom(owners[0])) {
+      return res.status(403).json({ message: 'Idol rooms are limited to verified creator accounts' });
     }
 
     const maxMembers = 3500000;
     const inviteCode = crypto.randomBytes(6).toString('base64url').toUpperCase();
+    const passwordHash = password ? await hashRoomPassword(password) : null;
     const [result] = await pool.query(
-      'INSERT INTO groups (name, description, avatar_url, owner_id, is_private, invite_code, max_members) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [name.trim(), description || null, avatarUrl || null, ownerId, isPrivate ? 1 : 0, inviteCode, maxMembers]
+      'INSERT INTO groups (name, description, avatar_url, owner_id, is_private, room_type, password_hash, invite_code, max_members) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [name.trim(), description?.trim() || null, avatarUrl || null, ownerId, isPrivate, roomType, passwordHash, inviteCode, maxMembers]
     );
 
     const groupId = result.insertId;
@@ -43,6 +57,8 @@ const createGroup = async (req, res) => {
       avatarUrl: group[0].avatar_url,
       ownerId: group[0].owner_id,
       isPrivate: !!group[0].is_private,
+      roomType: group[0].room_type || 'general',
+      hasPassword: !!group[0].password_hash,
       inviteCode: group[0].invite_code,
       maxMembers: group[0].max_members,
       createdAt: group[0].created_at
@@ -55,7 +71,8 @@ const createGroup = async (req, res) => {
 
 const getGroup = async (req, res) => {
   try {
-    const groupId = parseInt(req.params.groupId);
+    const groupId = Number(req.params.groupId);
+    if (!Number.isSafeInteger(groupId) || groupId < 1) return res.status(400).json({ message: 'Invalid room id' });
     const requesterId = req.userId;
     const [rows] = await pool.query(
       `SELECT g.*, u.username as owner_username, u.avatar_url as owner_avatar_url
@@ -86,6 +103,8 @@ const getGroup = async (req, res) => {
       ownerUsername: group.owner_username,
       ownerAvatarUrl: group.owner_avatar_url,
       isPrivate: !!group.is_private,
+      roomType: group.room_type || 'general',
+      hasPassword: !!group.password_hash,
       inviteCode: group.invite_code,
       maxMembers: group.max_members,
       createdAt: group.created_at,
@@ -188,6 +207,8 @@ const listUserGroups = async (req, res) => {
         avatarUrl: g.avatar_url,
         ownerId: g.owner_id,
         isPrivate: !!g.is_private,
+        roomType: g.room_type || 'general',
+        hasPassword: !!g.password_hash,
         inviteCode: g.invite_code,
         maxMembers: g.max_members,
         role: g.role,
@@ -225,6 +246,8 @@ const listMyGroups = async (req, res) => {
         avatarUrl: g.avatar_url,
         ownerId: g.owner_id,
         isPrivate: !!g.is_private,
+        roomType: g.room_type || 'general',
+        hasPassword: !!g.password_hash,
         inviteCode: g.invite_code,
         maxMembers: g.max_members,
         role: g.role,
@@ -244,22 +267,30 @@ const listMyGroups = async (req, res) => {
 
 const joinGroup = async (req, res) => {
   try {
-    const groupId = parseInt(req.params.groupId);
+    const groupId = Number(req.params.groupId);
     const userId = req.userId;
 
-    const [groups] = await pool.query('SELECT id, max_members, is_private FROM groups WHERE id = ?', [groupId]);
+    if (!Number.isSafeInteger(groupId) || groupId < 1) return res.status(400).json({ message: 'Invalid room id' });
+    const [groups] = await pool.query('SELECT id, max_members, is_private, password_hash FROM groups WHERE id = ?', [groupId]);
     if (groups.length === 0) {
-      return res.status(404).json({ message: 'Group not found' });
+      return res.status(404).json({ message: 'Room not found' });
     }
     const group = groups[0];
-
-    const [members] = await pool.query('SELECT COUNT(*) as count FROM group_members WHERE group_id = ?', [groupId]);
-    if (members[0].count >= group.max_members) {
-      return res.status(400).json({ message: 'Group is full' });
-    }
+    const [existingMembership] = await pool.query(
+      'SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?',
+      [groupId, userId]
+    );
+    if (existingMembership.length) return res.status(409).json({ message: 'Already a member' });
 
     if (group.is_private) {
-      return res.status(403).json({ message: 'Group is private. Use invite code to join.' });
+      if (!group.password_hash || !await verifyRoomPassword(req.body?.password, group.password_hash)) {
+        return res.status(403).json({ message: 'Private room password is incorrect or the room requires an invite' });
+      }
+    }
+
+    const [members] = await pool.query('SELECT COUNT(*) as count FROM group_members WHERE group_id = ?', [groupId]);
+    if (Number(members[0].count) >= Number(group.max_members)) {
+      return res.status(400).json({ message: 'Room is full' });
     }
 
     try {
@@ -271,9 +302,46 @@ const joinGroup = async (req, res) => {
       throw err;
     }
 
-    res.json({ message: 'Joined group successfully' });
+    res.json({ message: 'Joined room successfully', groupId });
   } catch (err) {
     console.error('Join group error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const discoverRooms = async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT g.id, g.name, g.description, g.avatar_url, g.owner_id, g.room_type,
+              g.is_private, g.password_hash, g.created_at,
+              COUNT(gm_all.user_id) AS member_count,
+              (gm_me.user_id IS NOT NULL) AS is_member
+       FROM groups g
+       LEFT JOIN group_members gm_all ON gm_all.group_id = g.id
+       LEFT JOIN group_members gm_me ON gm_me.group_id = g.id AND gm_me.user_id = ?
+       WHERE g.is_private = FALSE
+       GROUP BY g.id, gm_me.user_id
+       ORDER BY g.created_at DESC
+       LIMIT 50`,
+      [req.userId]
+    );
+    res.json({
+      rooms: rows.map(room => ({
+        id: room.id,
+        name: room.name,
+        description: room.description,
+        avatarUrl: room.avatar_url,
+        ownerId: room.owner_id,
+        roomType: room.room_type || 'general',
+        isPrivate: false,
+        hasPassword: !!room.password_hash,
+        memberCount: Number(room.member_count) || 0,
+        isMember: !!room.is_member,
+        createdAt: room.created_at,
+      })),
+    });
+  } catch (err) {
+    console.error('Discover rooms error:', err);
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -458,11 +526,14 @@ const joinByInviteCode = async (req, res) => {
     const { inviteCode } = req.params;
     const userId = req.userId;
 
-    const [groups] = await pool.query('SELECT id, max_members FROM groups WHERE invite_code = ?', [inviteCode]);
+    const [groups] = await pool.query('SELECT id, max_members, is_private, password_hash FROM groups WHERE invite_code = ?', [inviteCode]);
     if (groups.length === 0) {
       return res.status(404).json({ message: 'Invalid invite code' });
     }
     const group = groups[0];
+    if (group.is_private && group.password_hash) {
+      return res.status(403).json({ message: 'This room requires its password; join using the room link instead' });
+    }
 
     const [members] = await pool.query('SELECT COUNT(*) as count FROM group_members WHERE group_id = ?', [group.id]);
     if (members[0].count >= group.max_members) {
@@ -487,6 +558,6 @@ const joinByInviteCode = async (req, res) => {
 
 module.exports = {
   createGroup, getGroup, updateGroup, deleteGroup, listUserGroups, listMyGroups,
-  joinGroup, leaveGroup, getGroupMembers, addMember, kickMember, changeMemberRole,
+  joinGroup, discoverRooms, leaveGroup, getGroupMembers, addMember, kickMember, changeMemberRole,
   generateInviteCode, joinByInviteCode
 };

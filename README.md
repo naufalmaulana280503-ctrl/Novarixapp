@@ -82,6 +82,21 @@ npm run dev
 
 The backend will run on `http://localhost:5000`
 
+### Vercel deployment (backend API demo)
+
+Import the repository into Vercel and set the project root directory to `backend`.
+The included `backend/vercel.json` routes all requests through the Express app
+exported by `backend/server.js`. Set the backend environment variables in the
+Vercel project before deploying. Use a managed PostgreSQL URL and ensure the
+database schema has already been applied; serverless cold starts do not run the
+standalone server's schema initialization or Socket.IO server.
+
+Vercel Functions are stateless: Socket.IO signaling and files written to
+`backend/public/uploads` are not persistent/supported there. Use an external
+realtime service and object storage for those features. Vercel also enforces a
+request-body limit for Functions, so large media uploads need a direct-to-storage
+flow.
+
 ### Railway deployment (backend only)
 
 Create a PostgreSQL service in Railway and link it to the backend service. Railway

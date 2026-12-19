@@ -10,7 +10,7 @@ import { getPostMediaItems } from '../utils/media'
 /* ===== LUCIDE ICONS (modern, clean) ===== */
 import {
   Heart, MessageCircle, Share2, MoreHorizontal, Trash2,
-  Send, Clock, Lock, Users, Globe2, Bookmark, Repeat2,
+  Send, Clock, Lock, Users, Globe2, Bookmark, Repeat2, Smile,
   Pencil, X, CornerDownLeft, Check, Slash,
 } from 'lucide-react'
 
@@ -47,6 +47,8 @@ const fmt = (n) => {
   if (x >= 1e3) return (x / 1e3).toFixed(1).replace(/\.0$/, '') + 'K'
   return String(x)
 }
+
+const COMMENT_EMOJIS = ['😀', '😂', '🥰', '😍', '😢', '😮', '👍', '❤️', '🔥', '🎉'];
 
 const formatRelativeTime = (input) => {
   if (!input) return ''
@@ -101,6 +103,7 @@ const PostCard = ({ post, onDelete, onInterested, onDisinterested }) => {
   const [comments, setComments] = useState(post.comments || [])
   const [commentsCount, setCommentsCount] = useState(Number(post.commentsCount) || (post.comments?.length ?? 0))
   const [commentText, setCommentText] = useState('')
+  const [showCommentEmojis, setShowCommentEmojis] = useState(false)
   const [submittingComment, setSubmittingComment] = useState(false)
   const [loadingComments, setLoadingComments] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -986,7 +989,34 @@ const PostCard = ({ post, onDelete, onInterested, onDisinterested }) => {
 
           {/* Input komentar dengan Lucide Send */}
           <div className="flex items-center gap-2 border-t border-neutral-800/70 px-3 py-2.5 bg-neutral-950/40">
-            <div className="flex-1 flex items-center gap-2 bg-neutral-900 rounded-full px-3 py-1.5 sm:py-2 border border-neutral-800 focus-within:border-sky-500/70 focus-within:ring-2 focus-within:ring-sky-500/20 transition">
+            <div className="relative flex-1 flex items-center gap-2 bg-neutral-900 rounded-full px-3 py-1.5 sm:py-2 border border-neutral-800 focus-within:border-sky-500/70 focus-within:ring-2 focus-within:ring-sky-500/20 transition">
+              {showCommentEmojis && (
+                <div className="absolute bottom-full left-0 mb-2 z-20 flex max-w-[min(300px,85vw)] flex-wrap gap-1 rounded-xl border border-neutral-700 bg-neutral-900 p-2 shadow-xl" role="group" aria-label="Pilih emoji komentar">
+                  {COMMENT_EMOJIS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => {
+                        setCommentText((text) => `${text}${emoji}`)
+                        setShowCommentEmojis(false)
+                      }}
+                      className="rounded-lg p-1.5 text-lg hover:bg-neutral-700"
+                      aria-label={`Tambahkan emoji ${emoji}`}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowCommentEmojis((visible) => !visible)}
+                aria-label="Pilih emoji komentar"
+                aria-expanded={showCommentEmojis}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-800 hover:text-sky-400"
+              >
+                <Smile size={17} />
+              </button>
               <input
                 type="text"
                 value={commentText}

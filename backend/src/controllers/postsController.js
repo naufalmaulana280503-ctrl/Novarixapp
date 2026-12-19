@@ -376,14 +376,31 @@ const getUserPosts = async (req, res) => {
       `SELECT p.*, u.username, u.display_name, u.avatar_url, u.followers_count, u.likes_received_count, u.verified_badge, u.is_verified,
       COALESCE((SELECT COUNT(*) FROM reactions r WHERE r.post_id = p.id AND r.type IN ('like','love')), 0) AS likes_count,
       EXISTS (SELECT 1 FROM post_reposts pr WHERE pr.original_post_id = p.id AND pr.repost_by_user_id = ?) AS is_reposted,
-      EXISTS (SELECT 1 FROM reactions rv WHERE rv.post_id = p.id AND rv.user_id = ? AND rv.type IN ('like','love')) AS is_loved
+       EXISTS (SELECT 1 FROM reactions rv WHERE rv.post_id = p.id AND rv.user_id = ? AND rv.type IN ('like','love')) AS is_loved
        FROM posts p
        JOIN users u ON p.user_id = u.id
        WHERE p.user_id = ?
+      AND (
+        p.user_id = ?
+        OR (
+          (p.privacy = 'public'
+            OR (p.privacy = 'close_friends' AND EXISTS (
+              SELECT 1 FROM close_friends cf
+              WHERE cf.user_id = p.user_id AND cf.friend_id = ?
+            )))
+          AND (
+            COALESCE(u.is_private, FALSE) = FALSE
+            OR EXISTS (
+              SELECT 1 FROM follows f
+              WHERE f.follower_id = ? AND f.following_id = p.user_id
+            )
+          )
+        )
+      )
       AND (CAST(COALESCE(p.is_locked, false) AS TEXT) IN ('0', 'false') OR (CAST(COALESCE(p.is_locked, false) AS TEXT) IN ('1', 'true') AND p.unlock_at IS NOT NULL AND p.unlock_at <= CURRENT_TIMESTAMP) OR p.user_id = ?)
        ORDER BY p.created_at DESC
        LIMIT ? OFFSET ?`,
-      [viewerId, viewerId, userId, viewerId, limit, offset]
+      [viewerId, viewerId, userId, viewerId, viewerId, viewerId, viewerId, limit, offset]
     );
 
     // Sync posts_count in users table to match actual posts count (fix stale counter)

@@ -4,6 +4,7 @@ import { api } from '../services/api'
 import { API_ORIGIN } from '../services/backendUrl'
 import { useAuth } from '../context/AuthContext'
 import CreateGroupModal from '../components/CreateGroupModal'
+import RoomDirectory from '../components/RoomDirectory'
 import MessageActions from '../components/MessageActions'
 import { useToast } from '../context/ToastContext'
 import signaling from '../services/signalingClient'
@@ -17,7 +18,7 @@ import {
   PhoneIncoming, PhoneMissed, PhoneOutgoing,
   UserCog, LogOut, Trash2, ChevronRight, Star, Pencil,
   Image, Smile, Pin, MapPin, Play, Pause, Download,
-  StopCircle, BarChart3, Check, Clock, Menu, Camera,
+  StopCircle, BarChart3, Check, Clock, Camera,
   Volume2, Globe2, UserPlus, Hash,
 } from 'lucide-react'
 
@@ -240,7 +241,7 @@ const VoiceMessage = ({ message, onPlayVoice }) => {
   )
 }
 
-const MessageBubbleContent = ({ m, onPlayVoice }) => {
+const MessageBubbleContent = ({ m, onPlayVoice, allowYoutube = false }) => {
   if (m.pollId) return <PollBubble pollId={m.pollId} mine={false} />
   if (m.documentUrl) {
     return (
@@ -287,7 +288,38 @@ const MessageBubbleContent = ({ m, onPlayVoice }) => {
     )
   }
   if (m.sticker && !m.text) return <span className="text-5xl">{m.sticker}</span>
-  return <p className="text-[14.5px] leading-relaxed whitespace-pre-wrap break-words">{m.text}</p>
+  const text = String(m.text || '')
+  const candidate = text.match(/https?:\/\/[^\s<]+/i)?.[0]
+  let youtubeId = ''
+  if (candidate) {
+    try {
+      const url = new URL(candidate)
+      const host = url.hostname.toLowerCase().replace(/^www\./, '')
+      if (host === 'youtu.be') youtubeId = url.pathname.split('/').filter(Boolean)[0] || ''
+      else if (['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) {
+        youtubeId = url.searchParams.get('v') || url.pathname.match(/^\/(?:embed|shorts)\/([^/?]+)/)?.[1] || ''
+      }
+    } catch {}
+  }
+  const safeVideoId = allowYoutube && /^[A-Za-z0-9_-]{11}$/.test(youtubeId) ? youtubeId : ''
+  return (
+    <div className="max-w-full">
+      <p className="text-[14.5px] leading-relaxed whitespace-pre-wrap break-words">{text}</p>
+      {safeVideoId && (
+        <div className="mt-2 w-full max-w-[420px] aspect-video overflow-hidden rounded-lg bg-black">
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${safeVideoId}`}
+            title="YouTube video shared in this room"
+            className="w-full h-full"
+            loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+          />
+        </div>
+      )}
+    </div>
+  )
 }
 
 const GroupChat = () => {
@@ -298,6 +330,9 @@ const GroupChat = () => {
   const { currentUser } = useAuth()
 
   const [group, setGroup] = useState(null)
+  const [roomAccessDenied, setRoomAccessDenied] = useState(false)
+  const [roomAccessPassword, setRoomAccessPassword] = useState('')
+  const [joiningPrivateRoom, setJoiningPrivateRoom] = useState(false)
   const [groupsList, setGroupsList] = useState([])
   const [messages, setMessages] = useState([])
   const [members, setMembers] = useState([])
@@ -407,6 +442,9 @@ const GroupChat = () => {
 
   useEffect(() => {
     if (id) {
+      setGroup(null)
+      setRoomAccessDenied(false)
+      setRoomAccessPassword('')
       fetchGroupDetail(id)
       fetchGroupMessages(id)
       fetchGroupMembers(id)
@@ -423,8 +461,30 @@ const GroupChat = () => {
     finally { setLoading(false) }
   }
   const fetchGroupDetail = async (gid) => {
-    try { const res = await api.get(`/groups/${gid}`); setGroup(res.data) }
-    catch (err) { console.error(err) }
+    try {
+      const res = await api.get(`/groups/${gid}`)
+      setGroup(res.data)
+      setRoomAccessDenied(false)
+    } catch (err) {
+      setGroup(null)
+      setRoomAccessDenied(err?.response?.status === 403)
+      console.error(err)
+    }
+  }
+  const joinPrivateRoom = async (event) => {
+    event.preventDefault()
+    if (!id || joiningPrivateRoom) return
+    setJoiningPrivateRoom(true)
+    try {
+      await api.post(`/groups/${id}/join`, { password: roomAccessPassword })
+      setRoomAccessPassword('')
+      await Promise.all([fetchGroupDetail(id), fetchGroupMessages(id), fetchGroupMembers(id), fetchMyGroups()])
+      addToast({ type: 'success', text: 'Joined room' })
+    } catch (err) {
+      addToast({ type: 'error', text: err?.response?.data?.message || 'Unable to join this room' })
+    } finally {
+      setJoiningPrivateRoom(false)
+    }
   }
   const fetchGroupMessages = async (gid) => {
     try {
@@ -671,7 +731,7 @@ const GroupChat = () => {
   }
   const leaveGroup = async () => {
     if (!id) return
-    try { await api.post(`/groups/${id}/leave`); addToast({ type: 'success', text: 'Kamu keluar grup' }); navigate('/groups') }
+    try { await api.post(`/groups/${id}/leave`); addToast({ type: 'success', text: 'You left the room' }); navigate('/rooms') }
     catch (err) { addToast({ type: 'error', text: err?.response?.data?.message || 'Gagal keluar grup' }) }
   }
   const kickMember = async (uid) => {
@@ -878,11 +938,11 @@ const GroupChat = () => {
         <div className="h-[60px] px-4 flex items-center justify-between bg-[#202c33] shrink-0">
           <div className="flex items-center gap-3">
             {selectedId && (
-              <button onClick={() => navigate('/groups')} className="sm:hidden w-10 h-10 rounded-full -ml-2 hover:bg-white/5 flex items-center justify-center">
+              <button onClick={() => navigate('/rooms')} className="sm:hidden w-10 h-10 rounded-full -ml-2 hover:bg-white/5 flex items-center justify-center">
                 <ArrowLeft className="w-5 h-5 text-[#aebac1]" />
               </button>
             )}
-            <h1 className="font-bold text-[20px] text-[#e9edef]">{t('groups')}</h1>
+            <h1 className="font-bold text-[20px] text-[#e9edef]">Rooms</h1>
           </div>
           <div className="flex items-center gap-1">
             <button
@@ -893,10 +953,13 @@ const GroupChat = () => {
               <Camera className="w-[22px] h-[22px]" />
             </button>
             <button
-              title="Menu"
+              type="button"
+              title="Pesan pribadi"
+              aria-label="Buka pesan pribadi"
+              onClick={() => navigate('/chat')}
               className="w-10 h-10 rounded-full hover:bg-white/5 flex items-center justify-center text-[#aebac1]"
             >
-              <Menu className="w-[22px] h-[22px]" />
+              <MessageCircle className="w-[22px] h-[22px]" />
             </button>
           </div>
         </div>
@@ -908,7 +971,7 @@ const GroupChat = () => {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={leftTab === 'chats' ? 'Cari grup...' : 'Cari riwayat panggilan...'}
+              placeholder={leftTab === 'chats' ? 'Search rooms…' : 'Cari riwayat panggilan...'}
               className="w-full bg-[#202c33] rounded-lg pl-10 pr-4 py-[7px] text-[14px] text-[#e9edef] placeholder:text-[#8696a0] outline-none"
             />
           </div>
@@ -923,7 +986,7 @@ const GroupChat = () => {
                 leftTab === 'chats' ? 'bg-[#00a884] text-[#111b21] shadow-sm' : 'text-[#8696a0] hover:text-[#e9edef]'
               }`}
             >
-              <MessageCircle className="w-[14px] h-[14px] inline mr-1.5 -mt-[1px]" /> Grup
+              <MessageCircle className="w-[14px] h-[14px] inline mr-1.5 -mt-[1px]" /> Rooms
             </button>
             <button
               onClick={() => setLeftTab('calls')}
@@ -936,7 +999,9 @@ const GroupChat = () => {
           </div>
         </div>
 
-        {/* Group list / History list */}
+        {leftTab === 'chats' && <RoomDirectory />}
+
+        {/* Room list / History list */}
         <div className="flex-1 overflow-y-auto">
           {leftTab === 'chats' ? (
             filteredGroups.length === 0 ? (
@@ -945,15 +1010,15 @@ const GroupChat = () => {
                 <div className="w-20 h-20 rounded-full bg-[#00a884]/10 border border-[#00a884]/20 flex items-center justify-center mb-4">
                   <Users className="w-10 h-10 text-[#00a884]/50" />
                 </div>
-                <p className="text-[15px] font-medium text-[#e9edef] mb-1">Belum ada grup</p>
+                <p className="text-[15px] font-medium text-[#e9edef] mb-1">No rooms yet</p>
                 <p className="text-[13px] text-[#8696a0] text-center leading-relaxed">
-                  Buat grup untuk ngobrol bareng temen-temen!
+                  Create a room or join a public community.
                 </p>
                 <button
                   onClick={() => setShowCreateGroup(true)}
                   className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] text-[14px] font-bold transition-all duration-200 shadow-lg shadow-[#00a884]/20"
                 >
-                  <Plus className="w-4 h-4" /> Buat Grup
+                  <Plus className="w-4 h-4" /> Create room
                 </button>
               </div>
             ) : (
@@ -963,7 +1028,7 @@ const GroupChat = () => {
                   return (
                     <li key={g.id}>
                       <button
-                        onClick={() => navigate(`/groups/${g.id}`)}
+                        onClick={() => navigate(`/rooms/${g.id}`)}
                         className={`w-full text-left flex items-center gap-3 px-3 py-[10px] transition-colors duration-150 ${
                           active ? 'bg-[#2a3942]' : 'hover:bg-[#202c33] active:bg-[#182229]'
                         }`}
@@ -1019,7 +1084,7 @@ const GroupChat = () => {
         {/* FAB — Floating Action Button (WhatsApp style) */}
         <button
           onClick={() => setShowCreateGroup(true)}
-          title="Buat grup baru"
+          title="Create a room"
           className="absolute bottom-6 right-5 w-[56px] h-[56px] rounded-2xl bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] flex items-center justify-center shadow-xl shadow-[#00a884]/30 transition-all duration-200 hover:scale-105 active:scale-95 z-10"
         >
           <Plus className="w-7 h-7" strokeWidth={2.5} />
@@ -1033,7 +1098,7 @@ const GroupChat = () => {
             onCreated={(g) => {
               setShowCreateGroup(false)
               fetchMyGroups()
-              if (g?.id) navigate(`/groups/${g.id}`)
+              if (g?.id) navigate(`/rooms/${g.id}`)
             }}
           />
         )}
@@ -1050,27 +1115,50 @@ const GroupChat = () => {
             <div className="w-60 h-60 rounded-full bg-gradient-to-br from-teal-500/20 via-emerald-500/15 to-green-500/20 flex items-center justify-center mb-8 border border-white/5">
               <Users className="w-28 h-28 text-[#00a884]/40" />
             </div>
-            <h2 className="text-[32px] font-light mb-3 text-[#e9edef] tracking-tight">Novarix Group Chat</h2>
+            <h2 className="text-[32px] font-light mb-3 text-[#e9edef] tracking-tight">Novarix Rooms</h2>
             <p className="text-[#8696a0] max-w-lg text-[14px] leading-6 mb-10">
-              Kirim pesan grup dengan teks, stiker, gambar, dokumen, voice note, polling, dan panggilan suara/video grup. Pilih grup di panel kiri untuk mulai.
+              Rooms support text, media, voice notes, polls, and group voice/video calls. Join a public room or create a private space.
             </p>
             <div className="flex items-center gap-2 text-[12px] text-[#8696a0]">
               <Shield className="w-3.5 h-3.5" />
               <span>Pesan dikirim via Socket.IO secara real-time</span>
             </div>
           </div>
+        ) : roomAccessDenied && !group ? (
+          <div className="flex-1 flex items-center justify-center p-5">
+            <form onSubmit={joinPrivateRoom} className="w-full max-w-sm rounded-2xl border border-[#2a3942] bg-[#111b21] p-5">
+              <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-300 flex items-center justify-center mb-4">
+                <Shield size={22} />
+              </div>
+              <h2 className="text-lg font-semibold text-[#e9edef]">Private room</h2>
+              <p className="mt-1 mb-4 text-sm leading-relaxed text-[#8696a0]">Enter the room password, or ask the room owner for an invite if it is invite-only.</p>
+              <label htmlFor="private-room-password" className="block text-xs text-[#aebac1] mb-1.5">Room password</label>
+              <input
+                id="private-room-password"
+                type="password"
+                value={roomAccessPassword}
+                onChange={(event) => setRoomAccessPassword(event.target.value)}
+                autoComplete="current-password"
+                maxLength={128}
+                className="w-full rounded-lg bg-[#202c33] px-3 py-2.5 text-sm text-white outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <button disabled={joiningPrivateRoom || !roomAccessPassword} className="mt-3 w-full rounded-lg bg-[#00a884] px-4 py-2.5 font-semibold text-[#111b21] disabled:opacity-50">
+                {joiningPrivateRoom ? 'Joining…' : 'Join room'}
+              </button>
+            </form>
+          </div>
         ) : (
           <>
             {/* CHAT HEADER */}
             <header className="h-[60px] shrink-0 px-3 sm:px-4 flex items-center gap-3 bg-[#202c33] border-b border-[#222d34]">
               <button
-                onClick={() => navigate('/groups')}
+                onClick={() => navigate('/rooms')}
                 className="w-10 h-10 rounded-full -ml-2 hover:bg-white/5 flex items-center justify-center text-[#aebac1] sm:hidden"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <Avatar
-                name={group?.name || 'Grup'}
+                name={group?.name || 'Room'}
                 color={group?.avatarColor || 'from-teal-500 via-emerald-500 to-green-500'}
                 size={40}
               />
@@ -1079,7 +1167,10 @@ const GroupChat = () => {
                 onClick={() => setShowGroupInfo(v => !v)}
               >
                 <div className="flex items-center gap-1.5 mb-0.5">
-                  <h2 className="font-semibold text-[16px] text-[#e9edef] truncate">{group?.name || 'Memuat...'}</h2>
+                  <h2 className="font-semibold text-[16px] text-[#e9edef] truncate">{group?.name || 'Loading room…'}</h2>
+                  {group?.roomType && group.roomType !== 'general' && (
+                    <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold capitalize text-emerald-300">{group.roomType}</span>
+                  )}
                   {group?.verified && <Shield className="w-3.5 h-3.5 text-[#00a884]" />}
                 </div>
                 <div className="text-[12px] text-[#8696a0]">
@@ -1136,7 +1227,7 @@ const GroupChat = () => {
                     <li className="flex justify-center my-3">
                       <div className="px-3 py-1.5 rounded-lg bg-[#182229] text-[12.5px] text-[#8696a0] shadow-sm">
                         <Shield className="w-3 h-3 inline mr-1.5 -mt-0.5" />
-                        Novarix Group Chat · {group?.name || 'Grup'}
+                        Novarix Room · {group?.name || 'Room'}
                       </div>
                     </li>
 
@@ -1191,7 +1282,7 @@ const GroupChat = () => {
                                       </div>
                                     )}
                                     <div className="px-1 pb-1 pt-0.5">
-                                      <MessageBubbleContent m={m} />
+                                      <MessageBubbleContent m={m} allowYoutube={group?.roomType === 'music'} />
                                     </div>
                                     <div className="flex items-center justify-end gap-1 -mt-1 mb-0.5 mr-0.5 pr-0.5 select-none">
                                       <span className="text-[10.5px] text-[#8696a0]/90">{fmtTime(m.createdAt)}</span>

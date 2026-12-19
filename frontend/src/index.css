@@ -320,12 +320,51 @@ input, textarea, select {
   body { padding-bottom: 72px; }
   .novarix-bottom-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 200; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 7px max(8px, env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-right)); border-top: 1px solid var(--border-color); background: rgba(15, 15, 15, 0.96); backdrop-filter: blur(16px); }
   .novarix-bottom-nav-item { display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 5px 2px; background: transparent; color: var(--text-secondary); font-size: 10px; font-weight: 700; }
-  .novarix-bottom-nav-item.is-active { color: #0ea5e9; }
+  .novarix-bottom-nav-item.is-active { color: #fff; }
+  .novarix-bottom-nav-item svg { color: #fff; }
   .feature-page { padding: 22px 14px; }
   .feature-header { margin-bottom: 20px; }
   .feature-header > svg { width: 32px; height: 32px; }
   .feature-grid { grid-template-columns: 1fr; gap: 14px; }
   .feature-panel { padding: 16px; }
+}
+
+.novarix-bottom-nav-item,
+.novarix-bottom-nav-item.is-active {
+  color: #fff;
+}
+
+.novarix-bottom-nav-item svg {
+  color: #fff;
+}
+
+.stories-circle-action {
+  position: relative;
+  display: flex;
+  width: 72px;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.stories-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 4px;
+  padding: 3px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  font-size: 10px;
+  cursor: pointer;
 }
 
 @media (max-width: 360px) {

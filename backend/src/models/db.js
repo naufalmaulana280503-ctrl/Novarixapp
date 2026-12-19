@@ -229,6 +229,8 @@ const initializeSchema = async () => {
     'ALTER TABLE users ADD COLUMN IF NOT EXISTS website TEXT',
     'ALTER TABLE users ADD COLUMN IF NOT EXISTS location TEXT',
     'ALTER TABLE users ADD COLUMN IF NOT EXISTS gender TEXT',
+    "ALTER TABLE groups ADD COLUMN IF NOT EXISTS room_type TEXT NOT NULL DEFAULT 'general'",
+    'ALTER TABLE groups ADD COLUMN IF NOT EXISTS password_hash TEXT',
   ];
 
   for (const stmt of alterStatements) {

@@ -242,6 +242,7 @@ export const adsApi = {
   checkEligibility: () => api.get('/ads/eligibility'),
   createAd: (data) => api.post('/ads/create', data),
   getMyAds: () => api.get('/ads/my'),
+  getFeedAds: () => api.get('/ads/feed'),
   getAdStats: (id) => api.get(`/ads/${id}/stats`),
 }
 
@@ -321,7 +322,10 @@ export const bookmarksApi = {
 }
 
 export const liveKitApi = {
+  active: () => api.get('/livekit/active'),
+  host: (metadata) => api.post('/livekit/host', metadata),
   token: (room) => api.post('/livekit/token', { room }),
+  end: (room) => api.post(`/livekit/${encodeURIComponent(room)}/end`),
 }
 
 export const profileApi = {

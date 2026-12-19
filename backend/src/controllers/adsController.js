@@ -99,6 +99,35 @@ const getMyAds = async (req, res) => {
   }
 };
 
+const getFeedAds = async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT a.id, a.title, a.description, a.media_url, a.target_date,
+              u.username, u.display_name, u.avatar_url
+       FROM ads a
+       JOIN users u ON u.id = a.creator_id
+       WHERE a.status IN ('approved', 'active')
+         AND a.target_date <= CURRENT_DATE
+       ORDER BY a.target_date DESC, a.created_at DESC
+       LIMIT 10`
+    );
+    res.json({
+      ads: rows.map((ad) => ({
+        id: ad.id,
+        title: ad.title,
+        description: ad.description,
+        mediaUrl: ad.media_url,
+        creatorUsername: ad.username,
+        creatorDisplayName: ad.display_name || ad.username,
+        creatorAvatarUrl: ad.avatar_url,
+      })),
+    });
+  } catch (err) {
+    console.error('Get feed ads error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
 const getAdStats = async (req, res) => {
   try {
     const adId = parseInt(req.params.adId);
@@ -172,4 +201,4 @@ const rejectAd = async (req, res) => {
   }
 };
 
-module.exports = { checkEligibility, createAd, getMyAds, getAdStats, approveAd, rejectAd };
+module.exports = { checkEligibility, createAd, getMyAds, getFeedAds, getAdStats, approveAd, rejectAd };

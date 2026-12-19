@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import MusicPlayerWidget from './MusicPlayerWidget'
 import { Radio, RadioTower, Eye, Users, MessageCircle, ChevronRight, Play, Plus } from 'lucide-react'
 
 const FEATURED_LIVES = [
@@ -174,7 +173,6 @@ const LivePlayer = () => {
         </div>
       </div>
 
-      <MusicPlayerWidget />
     </div>
   )
 }

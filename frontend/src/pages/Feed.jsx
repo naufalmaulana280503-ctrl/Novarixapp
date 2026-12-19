@@ -1,15 +1,18 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import PostCard from '../components/PostCard'
 import StoriesRow from '../components/StoriesRow'
-import { api } from '../services/api'
+import { api, adsApi } from '../services/api'
 import AnonConfess from './AnonConfess'
 import PostComposer from '../components/PostComposer'
+import SponsoredAdCard from '../components/SponsoredAdCard'
 import { useLanguage } from '../context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
 import { recordDisinterest, recordInterest } from '../services/contentCuration'
 
-const Feed = () => {
+const Feed = ({ embedded = false }) => {
   const [posts, setPosts] = useState([])
+  const [sponsoredAds, setSponsoredAds] = useState([])
+  const [adsError, setAdsError] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [isCompact, setIsCompact] = useState(() => typeof window !== 'undefined' ? window.innerWidth <= 768 : false)
@@ -35,6 +38,19 @@ const Feed = () => {
     }
   }, [scope])
 
+  const fetchAds = useCallback(async () => {
+    setAdsError('')
+    try {
+      const response = await adsApi.getFeedAds()
+      const list = Array.isArray(response.data?.ads) ? response.data.ads : []
+      setSponsoredAds(list)
+    } catch (err) {
+      console.error('Failed to fetch sponsored ads:', err)
+      setSponsoredAds([])
+      setAdsError(err?.response?.data?.message || 'Sponsored content could not be loaded.')
+    }
+  }, [])
+
   const visiblePosts = posts.filter((post) => !hiddenPostIds.includes(String(post.id)))
 
   const handleInterest = async (post) => {
@@ -56,10 +72,11 @@ const Feed = () => {
     const updateLayout = () => setIsCompact(window.innerWidth <= 768)
     updateLayout()
     window.addEventListener('resize', updateLayout)
+    fetchAds()
     if (zone === 'showcase') fetchFeed(true)
 
     return () => window.removeEventListener('resize', updateLayout)
-  }, [fetchFeed, zone])
+  }, [fetchAds, fetchFeed, zone])
 
   if (zone === 'safe') {
     return <div style={{ ...styles.container, flexDirection: 'column' }}>    <div style={{ ...styles.feedContainer, maxWidth: '100%', border: 'none', paddingTop: 16 }}><div style={styles.zoneTabs} role="tablist" aria-label="Feed zones">    <button type="button" role="tab" aria-selected={false} onClick={() => setZone('showcase')} style={styles.tab}>{t('feed')}</button><button type="button" role="tab" aria-selected={true} style={{ ...styles.tab, ...styles.activeTab }}>Safe Space</button></div><AnonConfess embedded /></div></div>
@@ -67,19 +84,19 @@ const Feed = () => {
 
   if (loading) {
     return (
-      <div style={styles.loading}>
+      <div style={{ ...styles.loading, ...(embedded ? { minHeight: 240, backgroundColor: 'transparent' } : {}) }}>
         <div style={styles.spinner}></div>
       </div>
     )
   }
 
   return (
-    <div style={{ ...styles.container, ...(isCompact ? { flexDirection: 'column' } : {}) }}>
-      {!isCompact && <div style={styles.sidebarSpacer}></div>}
-      <div style={{ ...styles.feedContainer, ...(isCompact ? { maxWidth: '100%', borderLeft: 'none', borderRight: 'none', paddingTop: 16 } : {}) }}>
+    <div style={{ ...styles.container, ...(isCompact || embedded ? { flexDirection: 'column' } : {}), ...(embedded ? { minHeight: 'auto', backgroundColor: 'transparent' } : {}) }}>
+      {!isCompact && !embedded && <div style={styles.sidebarSpacer}></div>}
+      <div style={{ ...styles.feedContainer, ...(isCompact || embedded ? { maxWidth: embedded ? 680 : '100%', borderLeft: 'none', borderRight: 'none', paddingTop: embedded ? 8 : 16, minHeight: 'auto', width: '100%' } : {}) }}>
         <div style={styles.feed}>
-        <PostComposer compact onCreated={() => fetchFeed(true)} />
-        <StoriesRow />
+          <StoriesRow />
+          <PostComposer compact onCreated={() => fetchFeed(true)} />
           <div style={styles.zoneTabs} role="tablist" aria-label="Feed zones">
             <button type="button" role="tab" aria-selected={true} onClick={() => setZone('showcase')} style={{ ...styles.tab, ...styles.activeTab }}>Showcase</button>
             <button type="button" role="tab" aria-selected={false} onClick={() => setZone('safe')} style={styles.tab}>Safe Space</button>
@@ -94,14 +111,23 @@ const Feed = () => {
               <button type="button" onClick={() => fetchFeed(true)} style={styles.retryButton}>{t('retry')}</button>
             </div>
           )}
-          {!error && visiblePosts.map((post) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              onInterested={handleInterest}
-              onDisinterested={handleDisinterest}
-            />
+          {!error && visiblePosts.map((post, index) => (
+            <React.Fragment key={post.id}>
+              <PostCard
+                post={post}
+                onInterested={handleInterest}
+                onDisinterested={handleDisinterest}
+              />
+              {sponsoredAds.length > 0 && (index + 1) % 5 === 0 && (
+                <SponsoredAdCard ad={sponsoredAds[Math.floor(index / 5) % sponsoredAds.length]} />
+              )}
+            </React.Fragment>
           ))}
+          {adsError && (
+            <p style={{ ...styles.emptyText, padding: '8px 16px', fontSize: 12 }} role="status">
+              {adsError}
+            </p>
+          )}
           {!error && visiblePosts.length === 0 && (
             <div style={styles.empty}>
               <p style={styles.emptyText}>No posts match your current preferences.</p>
@@ -109,7 +135,7 @@ const Feed = () => {
           )}
         </div>
       </div>
-      {!isCompact && <div style={styles.rightSpacer}></div>}
+      {!isCompact && !embedded && <div style={styles.rightSpacer}></div>}
     </div>
   )
 }

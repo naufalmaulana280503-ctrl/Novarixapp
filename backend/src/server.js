@@ -124,8 +124,8 @@ app.use('/api/livekit', require('./routes/livekit'));
 const API_PORT = config.port;
 const SIGNALING_PORT = parseInt(process.env.SIGNALING_PORT, 10) || 4000;
 
-initDatabase().then(() => {
-  // Railway exposes one public HTTP port. REST and Socket.IO share it.
+if (require.main === module && process.env.NODE_ENV !== 'production' && !process.env.VERCEL) initDatabase().then(() => {
+  // Standalone local mode serves REST and Socket.IO from one HTTP server.
   const apiServer = http.createServer(app);
   apiServer.listen(API_PORT, () => {
     log('info', 'server_started', { port: API_PORT, signaling: 'socket.io' });
@@ -424,3 +424,5 @@ initDatabase().then(() => {
   log('error', 'database_initialization_failed', { error: err.message });
   process.exit(1);
 });
+
+module.exports = app;

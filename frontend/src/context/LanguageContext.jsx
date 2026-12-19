@@ -11,8 +11,9 @@ const english = {
   managePreferences: 'Manage your account and preferences',
   profile: 'Profile',
   feed: 'Home',
-  chat: 'Chat',
-  groups: 'Groups',
+  chat: 'Rooms',
+  groups: 'Rooms',
+  rooms: 'Rooms',
   calls: 'Calls',
   live: 'Live',
   search: 'Search',
@@ -36,7 +37,7 @@ const english = {
 
 const translations = {
   en: english,
-  id: { ...english, settings: 'Settings and privacy', managePreferences: 'Manage your account and preferences', profile: 'Profile', feed: 'Home', groups: 'Groups', calls: 'Calls', notifications: 'Notifications', followers: 'Followers', following: 'Following', follow: 'Follow', unfollow: 'Unfollow', language: 'Language', appLanguage: 'App language', chooseLanguage: 'Choose your display language' },
+  id: { ...english, settings: 'Settings and privacy', managePreferences: 'Manage your account and preferences', profile: 'Profile', feed: 'Home', chat: 'Rooms', groups: 'Rooms', rooms: 'Rooms', calls: 'Calls', notifications: 'Notifications', followers: 'Followers', following: 'Following', follow: 'Follow', unfollow: 'Unfollow', language: 'Language', appLanguage: 'App language', chooseLanguage: 'Choose your display language' },
   'zh-CN': { ...english, settings: '设置与隐私', profile: '个人资料', feed: '首页', groups: '群组', calls: '通话', notifications: '通知', followers: '粉丝', following: '关注', follow: '关注', unfollow: '取消关注', language: '语言', appLanguage: '应用语言', chooseLanguage: '选择显示语言' },
   de: { ...english, settings: 'Einstellungen und Datenschutz', profile: 'Profil', feed: 'Startseite', groups: 'Gruppen', calls: 'Anrufe', notifications: 'Benachrichtigungen', followers: 'Follower', following: 'Folge ich', follow: 'Folgen', unfollow: 'Nicht mehr folgen', language: 'Sprache', appLanguage: 'App-Sprache', chooseLanguage: 'Anzeigesprache auswählen' },
   tl: { ...english, settings: 'Mga setting at privacy', profile: 'Profile', feed: 'Home', groups: 'Mga grupo', calls: 'Mga tawag', notifications: 'Mga notification', followers: 'Mga follower', following: 'Sinusundan', follow: 'Sundan', unfollow: 'I-unfollow', language: 'Wika', appLanguage: 'Wika ng app', chooseLanguage: 'Piliin ang wika ng display' },

@@ -15,6 +15,19 @@ const Create = () => {
   const streamRef = useRef(null)
   const recorderRef = useRef(null)
   const recordTimerRef = useRef(null)
+  const cameraRequestRef = useRef(0)
+  const previewUrlsRef = useRef(new Set())
+
+  const createPreviewUrl = (file) => {
+    const url = URL.createObjectURL(file)
+    previewUrlsRef.current.add(url)
+    return url
+  }
+
+  const revokePreviewUrl = (url) => {
+    if (!previewUrlsRef.current.delete(url)) return
+    URL.revokeObjectURL(url)
+  }
 
   // Camera state
   const [mode, setMode] = useState('photo') // photo | video
@@ -44,10 +57,14 @@ const Create = () => {
 
   // Start camera
   const startCamera = useCallback(async () => {
+    const requestId = ++cameraRequestRef.current
+    setError('')
+    streamRef.current?.getTracks().forEach((track) => track.stop())
+    streamRef.current = null
+    setStream(null)
+    setCameraReady(false)
+    let mediaStream
     try {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(t => t.stop())
-      }
       const resolutionPresets = {
         '720p': { width: 1280, height: 720 },
         '1080p': { width: 1920, height: 1080 },
@@ -65,7 +82,6 @@ const Create = () => {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error('MEDIA_DEVICES_UNAVAILABLE')
       }
-      let mediaStream
       try {
         mediaStream = await navigator.mediaDevices.getUserMedia(constraints)
       } catch (cameraError) {
@@ -76,17 +92,33 @@ const Create = () => {
           audio: mode === 'video',
         })
       }
+      if (cameraRequestRef.current !== requestId) {
+        mediaStream.getTracks().forEach((track) => track.stop())
+        return
+      }
       streamRef.current = mediaStream
       setStream(mediaStream)
       if (videoRef.current) {
         videoRef.current.srcObject = mediaStream
         await videoRef.current.play()
       }
+      if (cameraRequestRef.current !== requestId) {
+        mediaStream.getTracks().forEach((track) => track.stop())
+        return
+      }
       setCameraReady(true)
       setError('')
     } catch (err) {
-      setError('Camera is unavailable. Please try uploading from your gallery instead.')
-      console.error('Camera error:', err)
+      if (cameraRequestRef.current === requestId) {
+        mediaStream?.getTracks().forEach((track) => track.stop())
+        if (streamRef.current === mediaStream) {
+          streamRef.current = null
+          setStream(null)
+        }
+        setCameraReady(false)
+        setError('Camera is unavailable. Please try uploading from your gallery instead.')
+        console.error('Camera error:', err)
+      }
     }
   }, [facing, mode, resolution])
 
@@ -103,6 +135,11 @@ const Create = () => {
     }
   }, [step, facing, mode, startCamera])
 
+  useEffect(() => () => {
+    previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url))
+    previewUrlsRef.current.clear()
+  }, [])
+
   // Flip camera
   const flipCamera = () => {
     setFacing(f => f === 'environment' ? 'user' : 'environment')
@@ -110,12 +147,19 @@ const Create = () => {
 
   // Capture photo
   const capturePhoto = () => {
-    if (!videoRef.current || !canvasRef.current) return
+    if (!cameraReady || !videoRef.current || !canvasRef.current || !videoRef.current.videoWidth || !videoRef.current.videoHeight) {
+      setError('Kamera belum siap. Tunggu sebentar atau pilih media dari galeri.')
+      return
+    }
     const video = videoRef.current
     const canvas = canvasRef.current
     canvas.width = video.videoWidth || 1920
     canvas.height = video.videoHeight || 1080
     const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      setError('Foto tidak dapat diproses pada perangkat ini.')
+      return
+    }
     if (facing === 'user') {
       ctx.translate(canvas.width, 0)
       ctx.scale(-1, 1)
@@ -124,7 +168,7 @@ const Create = () => {
     canvas.toBlob((blob) => {
       if (blob) {
         const file = new File([blob], `photo_${Date.now()}.jpg`, { type: 'image/jpeg' })
-        const preview = URL.createObjectURL(blob)
+        const preview = createPreviewUrl(blob)
         setCapturedPhoto(preview)
         setCapturedFiles(prev => [...prev, { file, preview, type: 'image' }])
         setStep('editor')
@@ -144,6 +188,10 @@ const Create = () => {
     }
 
     if (!stream) return
+    if (typeof MediaRecorder === 'undefined') {
+      setError('Perekaman video tidak didukung browser ini. Silakan pilih video dari galeri.')
+      return
+    }
     try {
       const supportedMimeType = [
         'video/webm;codecs=vp9,opus',
@@ -158,11 +206,15 @@ const Create = () => {
       const chunks = []
       mr.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data) }
       mr.onstop = () => {
+        if (recordTimerRef.current) clearInterval(recordTimerRef.current)
+        recordTimerRef.current = null
+        recorderRef.current = null
+        setIsRecording(false)
         const outputType = mr.mimeType || supportedMimeType || 'video/webm'
         const extension = outputType.includes('mp4') ? 'mp4' : 'webm'
         const blob = new Blob(chunks, { type: outputType })
         const file = new File([blob], `video_${Date.now()}.${extension}`, { type: outputType })
-        const preview = URL.createObjectURL(blob)
+        const preview = createPreviewUrl(blob)
         setCapturedVideo(preview)
         setCapturedFiles(prev => [...prev, { file, preview, type: 'video' }])
         setStep('editor')
@@ -178,7 +230,7 @@ const Create = () => {
         if (elapsed >= 60) { mr.stop() } // max 60s
       }, 500)
     } catch (err) {
-      console.error('Recording failed:', err)
+      setError(err?.message || 'Perekaman video gagal dimulai.')
     }
   }
 
@@ -191,7 +243,17 @@ const Create = () => {
     const files = Array.from(e.target.files || [])
     if (files.length === 0) return
     const file = files[0]
-    const preview = URL.createObjectURL(file)
+    if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+      setError('Pilih file gambar atau video yang didukung.')
+      e.target.value = ''
+      return
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setError('Ukuran file maksimal 100MB.')
+      e.target.value = ''
+      return
+    }
+    const preview = createPreviewUrl(file)
     const type = file.type.startsWith('video/') ? 'video' : 'image'
     setCapturedFiles([{ file, preview, type }])
     if (type === 'image') setCapturedPhoto(preview)
@@ -202,17 +264,30 @@ const Create = () => {
   }
 
   const stopCamera = () => {
+    cameraRequestRef.current += 1
+    const recorder = recorderRef.current
+    recorderRef.current = null
+    if (recorder && recorder.state !== 'inactive') {
+      recorder.ondataavailable = null
+      recorder.onstop = null
+      recorder.onerror = null
+      recorder.stop()
+    }
+    if (recordTimerRef.current) clearInterval(recordTimerRef.current)
+    recordTimerRef.current = null
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(t => t.stop())
       streamRef.current = null
     }
     setStream(null)
     setCameraReady(false)
+    setIsRecording(false)
+    setRecordTime(0)
   }
 
   // Retake
   const retake = () => {
-    capturedFiles.forEach(f => URL.revokeObjectURL(f.preview))
+    capturedFiles.forEach((item) => revokePreviewUrl(item.preview))
     setCapturedFiles([])
     setCapturedPhoto(null)
     setCapturedVideo(null)
@@ -248,7 +323,7 @@ const Create = () => {
       formData.append('timestamp', String(Date.now()))
 
       await postsApi.createPost(formData, (pct) => setProgress(pct))
-      capturedFiles.forEach(f => URL.revokeObjectURL(f.preview))
+      capturedFiles.forEach((item) => revokePreviewUrl(item.preview))
       setCapturedFiles([])
       setCapturedPhoto(null)
       setCapturedVideo(null)
@@ -315,6 +390,9 @@ const Create = () => {
                   <Camera className="w-10 h-10 text-white/30" />
                 </div>
                 <p className="text-white/50 text-sm max-w-xs">{error}</p>
+                <button onClick={startCamera} className="px-6 py-3 rounded-2xl border border-white/15 text-white/80 font-semibold text-sm hover:bg-white/10 transition">
+                  Coba Kamera Lagi
+                </button>
                 <button onClick={pickFromGallery} className="px-6 py-3 rounded-2xl bg-emerald-500 text-white font-semibold text-sm hover:bg-emerald-400 transition">
                   Pilih dari Galeri
                 </button>
@@ -390,12 +468,14 @@ const Create = () => {
 
               {/* Shutter / Record */}
               {mode === 'photo' ? (
-                <button onClick={capturePhoto} className="w-[72px] h-[72px] rounded-full border-[4px] border-white/30 flex items-center justify-center hover:scale-105 active:scale-95 transition">
+                <button onClick={capturePhoto} disabled={!cameraReady} aria-label="Ambil foto" className="w-[72px] h-[72px] rounded-full border-[4px] border-white/30 flex items-center justify-center hover:scale-105 active:scale-95 transition disabled:opacity-40">
                   <div className="w-[58px] h-[58px] rounded-full bg-white hover:bg-white/90 transition" />
                 </button>
               ) : (
                 <button
                   onClick={toggleRecording}
+                  disabled={!cameraReady}
+                  aria-label={isRecording ? 'Hentikan perekaman' : 'Mulai perekaman'}
                   className={`w-[72px] h-[72px] flex items-center justify-center transition hover:scale-105 active:scale-95 ${
                     isRecording ? 'rounded-2xl bg-red-500' : 'rounded-full border-[4px] border-red-500/30'
                   }`}
